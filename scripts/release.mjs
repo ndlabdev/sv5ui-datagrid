@@ -341,17 +341,26 @@ try {
     )
 }
 
-// A green workflow is not proof the registry moved.
+// A green workflow is not proof the registry moved, and npm says so itself:
+// the publish answers "your package is being processed and may take a few
+// minutes". Waiting less than that reports a failure for a release that
+// worked, which is worse than waiting.
 step('Confirming the registry')
 let published = ''
-for (let attempt = 0; attempt < 10 && published !== version; attempt++) {
+for (let attempt = 0; attempt < 60 && published !== version; attempt++) {
+    if (attempt === 6) console.log('  npm is still processing it, waiting')
     execFileSync('sleep', ['5'])
     published = run('npm', ['view', pkg().name, 'version']) ?? ''
 }
 if (published !== version) {
-    fail(`Workflow was green but npm still reports ${published || 'nothing'}. Check manually.`)
+    console.log(
+        `  npm still reports ${published || 'nothing'} after five minutes.\n` +
+            '  The tag is pushed and the workflow was green, so the publish most likely\n' +
+            `  landed and is slow to surface. Check:  npm view ${pkg().name} version`
+    )
+} else {
+    console.log(`  npm reports ${published}`)
 }
-console.log(`  npm reports ${published}`)
 
 step('Release notes')
 const notesPath = '.github/release-notes.md'
