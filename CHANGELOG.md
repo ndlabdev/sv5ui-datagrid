@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-18
+
 ### Changed
 
 - **Package.** The `sv5ui` peer range is `^2.7.0 || ^3.0.0-0`, so the grid
@@ -1399,6 +1401,7 @@ full table.
 - Performance budgets in CI as coarse regression ceilings, measured best-of-3
   so a loaded machine does not fail a build.
 
+[2.1.1]: https://github.com/ndlabdev/sv5ui-datagrid/releases/tag/v2.1.1
 [2.1.0]: https://github.com/ndlabdev/sv5ui-datagrid/releases/tag/v2.1.0
 [2.0.0]: https://github.com/ndlabdev/sv5ui-datagrid/releases/tag/v2.0.0
 [1.3.1]: https://github.com/ndlabdev/sv5ui-datagrid/releases/tag/v1.3.1
