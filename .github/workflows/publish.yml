@@ -2,14 +2,15 @@
 # or PRs: the workflow only runs for a `vX.Y.Z` tag. To cut a release, bump the
 # version and push a matching tag.
 #
-# Authentication is `NPM_TOKEN`, a granular access token that has to be made
-# with two things npm leaves off by default: "Bypass two-factor
-# authentication", since a runner cannot answer an OTP prompt, and read and
-# write on this package, since the permission starts at no access. Without the
-# first npm refuses with EOTP; without the second, or once the token's expiry
-# passes, it refuses with a 404 on the PUT, which reads like a missing package.
+# Authentication is npm trusted publishing: npm trusts this repository and
+# this workflow file, and the run proves who it is through its OIDC token. No
+# secret is involved, so nothing expires. The trust is set once on npm with
 #
-# Granular tokens expire. Whoever renews this will meet the same two boxes.
+#     npm trust github @sv5ui/datagrid --repository ndlabdev/sv5ui-datagrid --file publish.yml --allow-publish
+#
+# A 404 on the PUT or ENEEDAUTH means that setting is missing or no longer
+# matches: the repository was renamed, or this file was. Renaming either one
+# means setting the trust again.
 #
 # This is the same shape sv5ui publishes with, which is the reason to keep it.
 
@@ -41,6 +42,10 @@ jobs:
                   cache: pnpm
                   registry-url: 'https://registry.npmjs.org'
 
+            # Trusted publishing needs npm 11.5.1 or later; Node 22 ships 10.
+            - name: Use an npm with trusted publishing
+              run: npm install -g npm@^11.5.1
+
             - run: pnpm install --frozen-lockfile
 
             # Guard against a tag that does not match package.json, so a
@@ -59,5 +64,3 @@ jobs:
 
             - name: Publish to npm
               run: npm publish --access public --provenance
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
