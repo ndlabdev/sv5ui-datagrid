@@ -115,19 +115,10 @@ if (unsynced !== '0') {
     )
 }
 
-// The workflow cannot publish without this, and a tag that fails has to be
-// deleted from the remote and the local repo before it can be retried.
-const secrets = run('gh', ['secret', 'list']) ?? ''
-if (!secrets.includes('NPM_TOKEN')) {
-    fail(
-        'NPM_TOKEN is not set on the repo, so publish.yml would build and then fail.\n' +
-            'Set it first:  gh secret set NPM_TOKEN'
-    )
-}
-// Named, which is all this can see. Whether npm accepts it is a thing only npm
-// knows: a token can be expired, or be missing the 2FA bypass, or carry no
-// write permission on the package, and all three look like this line passing.
-console.log('  on dev, clean, main holds nothing dev lacks, a secret named NPM_TOKEN exists')
+// publish.yml authenticates through npm trusted publishing, so there is no
+// secret to look for. Whether npm trusts this repository is a thing only npm
+// knows, and the publish step is where it says so.
+console.log('  on dev, clean, main holds nothing dev lacks')
 
 let version
 try {
@@ -331,27 +322,34 @@ try {
 } catch {
     fail(
         `publish.yml failed. ${version} was not published.\n` +
-            'What the registry said is in the log above, and it is about the token:\n' +
-            '  404 on the PUT   the token is expired or cannot write this scope\n' +
-            '  EOTP             the token was made without "Bypass two-factor\n' +
-            '                   authentication", which a runner cannot answer\n' +
-            'Fix the cause, then delete and re-push the tag:\n' +
-            `  git push --delete origin ${tag} && git tag -d ${tag}\n` +
-            `  git tag ${tag} <merge commit> && git push origin ${tag}`
+            'What the registry said is in the log above. A 404 on the PUT or ENEEDAUTH\n' +
+            'means npm does not trust this repository and publish.yml; the command that\n' +
+            'sets it is at the top of publish.yml.\n' +
+            'Fix the cause, then run the same workflow again. The tag stays as it is:\n' +
+            `  gh run rerun ${runId}`
     )
 }
 
-// A green workflow is not proof the registry moved.
+// A green workflow is not proof the registry moved, and npm says so itself:
+// the publish answers "your package is being processed and may take a few
+// minutes". Waiting less than that reports a failure for a release that
+// worked, which is worse than waiting.
 step('Confirming the registry')
 let published = ''
-for (let attempt = 0; attempt < 10 && published !== version; attempt++) {
+for (let attempt = 0; attempt < 60 && published !== version; attempt++) {
+    if (attempt === 6) console.log('  npm is still processing it, waiting')
     execFileSync('sleep', ['5'])
     published = run('npm', ['view', pkg().name, 'version']) ?? ''
 }
 if (published !== version) {
-    fail(`Workflow was green but npm still reports ${published || 'nothing'}. Check manually.`)
+    console.log(
+        `  npm still reports ${published || 'nothing'} after five minutes.\n` +
+            '  The tag is pushed and the workflow was green, so the publish most likely\n' +
+            `  landed and is slow to surface. Check:  npm view ${pkg().name} version`
+    )
+} else {
+    console.log(`  npm reports ${published}`)
 }
-console.log(`  npm reports ${published}`)
 
 step('Release notes')
 const notesPath = '.github/release-notes.md'

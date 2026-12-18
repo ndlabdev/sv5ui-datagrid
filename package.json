@@ -1,6 +1,6 @@
 {
     "name": "@sv5ui/datagrid",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "A high-performance data grid for Svelte 5, built on sv5ui",
     "author": "ndlabdev",
     "license": "MIT",
@@ -71,7 +71,7 @@
     },
     "peerDependencies": {
         "@iconify/svelte": "^5.2.1",
-        "sv5ui": "^2.7.0",
+        "sv5ui": "^2.7.0 || ^3.0.0-0",
         "svelte": "^5.0.0",
         "tailwindcss": "^4.0.0"
     },
