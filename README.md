@@ -50,12 +50,12 @@ cannot express, such as the fade `flashCells()` leaves on a cell; without the
 import the grid still works and still marks what changed, it just stops
 fading.
 
-| Package      | Version        |
-| ------------ | -------------- |
-| SvelteKit    | 2.x            |
-| Svelte       | 5.x            |
-| Tailwind CSS | 4.x            |
-| sv5ui        | 2.7.0 or later |
+| Package      | Version                       |
+| ------------ | ----------------------------- |
+| SvelteKit    | 2.x                           |
+| Svelte       | 5.x                           |
+| Tailwind CSS | 4.x                           |
+| sv5ui        | 2.7.0 or later, including 3.x |
 
 SvelteKit is required rather than optional, because sv5ui resolves
 `$app/state`. `@iconify/svelte` and `tailwindcss` are peer dependencies so the
