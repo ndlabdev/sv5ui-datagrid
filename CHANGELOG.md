@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Package.** The `sv5ui` peer range is `^2.7.0 || ^3.0.0-0`, so the grid installs
+  next to sv5ui 3 and its release candidates without a peer conflict. The grid uses neither of the two things
+  sv5ui 3.0.0 is set to remove, the `sv5ui/editor` subpath and the `mode-watcher` dependency.
+
 ## [2.1.0] - 2026-10-11
 
 One type-level break, in a minor on purpose. `DataGridLabels` gains required
