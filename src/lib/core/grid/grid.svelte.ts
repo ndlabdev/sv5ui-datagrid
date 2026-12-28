@@ -1,3 +1,5 @@
+import { untrack } from 'svelte'
+import { reuseRowNodes } from './row-reuse.js'
 import { Announcer, defaultAnnouncerStrings } from '../interaction/announcer.svelte.js'
 import { defaultLabels, mergeLabels } from '../interaction/labels.js'
 import { resolveLocale } from '../interaction/locale.js'
@@ -70,7 +72,14 @@ export class GridState<TRow> {
 
     #valueGates: readonly GridFeature<TRow>[] = []
 
-    #baseNodes = $derived.by(() => buildRowNodes(this.data, this.getRowId))
+    #written: { data: TRow[]; before: RowNode<TRow>[] } | null = null
+
+    #baseNodes = $derived.by(() => {
+        const { data, getRowId } = this
+        return this.#written?.data === data
+            ? reuseRowNodes(data, this.#written.before, getRowId)
+            : buildRowNodes(data, getRowId)
+    })
     #baseById = $derived.by(() => nodesById(this.#baseNodes))
     #pipeline: Pipeline<TRow>
 
@@ -125,6 +134,11 @@ export class GridState<TRow> {
             )
         }
         this.#pipeline = composePipeline(() => this.#baseNodes, stages, this)
+    }
+
+    writeRows(data: TRow[]): void {
+        this.#written = { data, before: untrack(() => this.#baseNodes) }
+        this.data = data
     }
 
     get nodes(): RowNode<TRow>[] {
