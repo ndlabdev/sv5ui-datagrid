@@ -194,8 +194,7 @@ export class ConditionalFormatting<TRow> {
         return isPainted(paint) ? paint : undefined
     }
 
-    serialize = (): FormatRule[] | undefined =>
-        this.#rules.length === 0 ? undefined : copyRules(this.#rules)
+    serialize = (): FormatRule[] => copyRules(this.#rules)
 
     hydrate = (slice: unknown): void => {
         const next = sanitizeRules(slice)

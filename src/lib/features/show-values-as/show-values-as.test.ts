@@ -218,8 +218,10 @@ describe('a share travels with the view it was saved in', () => {
         })
     })
 
-    it('leaves nothing in the snapshot when no column is shown as a share', () => {
-        expect(getShowValuesAs(grid({}))!.serialize()).toBeUndefined()
+    it('takes the shares off again when the view had none', () => {
+        const target = grid({ columns: { revenue: 'percentOfGrandTotal' } })
+        target.setState(grid({}).getState())
+        expect(getShowValuesAs(target)!.shown).toEqual({})
     })
 
     it('ignores a saved shape it does not recognise', () => {
