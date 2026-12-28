@@ -48,6 +48,22 @@ describe('page-size select', () => {
     })
 })
 
+describe('a page the app asks for', () => {
+    it('stays, though the focused cell is on another page', async () => {
+        const state = grid(12)
+        const screen = await render(DataGrid as never, { grid: state } as never)
+        const cell = () => screen.container.querySelector<HTMLElement>('[data-dg-cell="2:0"]')
+        await expect.poll(cell).not.toBeNull()
+
+        cell()!.focus()
+        state.focus.focusCell({ row: 2, col: 0 })
+        getPagination(state)!.setPage(3)
+
+        await expect.element(page.getByText('Row 25', { exact: true })).toBeVisible()
+        expect(getPagination(state)!.page).toBe(3)
+    })
+})
+
 describe('footer layout', () => {
     it('stacks on narrow viewports and spreads on wide ones', async () => {
         render(DataGrid as never, { grid: grid(12) } as never)
