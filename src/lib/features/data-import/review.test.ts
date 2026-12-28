@@ -210,3 +210,108 @@ describe('state that moves while a review is open', () => {
         expect(grid.data.map((row) => row.id)).toEqual([1])
     })
 })
+
+describe('a file whose ids are repeated, taken or missing', () => {
+    interface Entry {
+        id?: string
+        name: string
+    }
+
+    const original = (): Entry[] => [
+        { id: '1', name: 'An' },
+        { id: '2', name: 'Binh' }
+    ]
+
+    async function reviewing(
+        file: string,
+        getRowId: (row: Entry) => string = (row) => String(row.id)
+    ) {
+        const handed: Entry[] = []
+        const data = original()
+        const grid = createDataGrid<Entry>({
+            columns: [
+                { id: 'id', header: 'id', editable: true },
+                { id: 'name', header: 'name', editable: true }
+            ],
+            data,
+            getRowId,
+            features: [
+                editing(),
+                dataImport<Entry>({
+                    rememberAs: null,
+                    onCommit: (rows) => void handed.push(...rows)
+                })
+            ]
+        })
+        const importing = getDataImport(grid)!
+        await importing.takeText(file)
+        await importing.review()
+        return { grid, importing, data, handed, ids: () => grid.preWindowNodes.map(({ id }) => id) }
+    }
+
+    const TAKEN = 'id,name\n2,New\n3,Chi\n3,Again'
+
+    it('puts the grid back exactly as it was, by cancel and by commit', async () => {
+        const cancelled = await reviewing(TAKEN)
+        cancelled.importing.cancel()
+        expect(cancelled.grid.data).toEqual(original())
+
+        const committed = await reviewing(TAKEN)
+        await committed.importing.commit()
+        expect(committed.grid.data).toEqual(original())
+        expect(committed.grid.data[1]).toBe(committed.data[1])
+    })
+
+    it('gives every row on screen an id of its own, and keeps the ids that are free', async () => {
+        const { ids } = await reviewing(TAKEN)
+        expect(new Set(ids()).size).toBe(5)
+        expect(ids().slice(0, 2)).toEqual(['1', '2'])
+        expect(ids()[3]).toBe('3')
+    })
+
+    it('hands over the rows with the ids the file wrote, and nothing added to them', async () => {
+        const { importing, handed } = await reviewing(TAKEN)
+        await importing.commit()
+        expect(handed).toStrictEqual([
+            { id: '2', name: 'New' },
+            { id: '3', name: 'Chi' },
+            { id: '3', name: 'Again' }
+        ])
+        expect(handed.flatMap((row) => Object.getOwnPropertySymbols(row))).toEqual([])
+    })
+
+    it('edits the staged row and not the one that owns the id', async () => {
+        const { grid, importing, handed, ids } = await reviewing(TAKEN)
+        const staged = ids()[2]!
+        expect(importing.isStaged(staged)).toBe(true)
+        expect(importing.isStaged('2')).toBe(false)
+
+        grid.api.applyEdits?.([{ rowId: staged, changes: { name: 'Fixed' } }])
+        await settle()
+        expect(grid.data[1]!.name).toBe('Binh')
+
+        await importing.commit()
+        expect(handed[0]).toEqual({ id: '2', name: 'Fixed' })
+    })
+
+    it('still takes a staged row out after its id was edited', async () => {
+        const { grid, importing, ids } = await reviewing(TAKEN)
+        grid.api.applyEdits?.([{ rowId: ids()[3]!, changes: { id: '1' } }])
+        await settle()
+        importing.cancel()
+        expect(grid.data).toEqual(original())
+    })
+
+    it('reviews a file with no id column', async () => {
+        const { importing, handed, ids } = await reviewing('name\nChi\nDung')
+        expect(new Set(ids()).size).toBe(4)
+        await importing.commit()
+        expect(handed).toEqual([{ name: 'Chi' }, { name: 'Dung' }])
+    })
+
+    it('reviews a file with no id column when getRowId throws without one', async () => {
+        const { importing, ids } = await reviewing('name\nChi\nDung', (row) => row.id!.toString())
+        expect(importing.error).toBeNull()
+        expect(new Set(ids()).size).toBe(4)
+    })
+})
