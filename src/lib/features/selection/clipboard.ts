@@ -90,7 +90,7 @@ export function toTsv(matrix: CellMatrix): string {
 }
 
 export function neutralizeFormula(cell: string): string {
-    return /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell
+    return /^[=+\-@\t\r\n\uff1d\uff0b\uff0d\uff20]/.test(cell) ? `'${cell}` : cell
 }
 
 export const DEFAULT_CSV_DELIMITER = ','
