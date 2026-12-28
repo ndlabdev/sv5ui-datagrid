@@ -151,6 +151,7 @@ function buildLevel<TRow>(
             if (options.footerLabel) {
                 output.push(
                     buildFooterNode(groupPath, members, level, {
+                        read: options.read,
                         columns: options.columns,
                         aggregations: options.aggregations,
                         footerLabel: options.footerLabel

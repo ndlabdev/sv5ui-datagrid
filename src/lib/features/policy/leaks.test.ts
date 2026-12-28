@@ -104,6 +104,21 @@ describe('a masked value must not come back out through', () => {
         expect(totals).not.toContain(210_000)
     })
 
+    it('a group footer', () => {
+        const grid = makeGrid([
+            grouping<Person>({
+                by: ['dept'],
+                aggregations: { salary: 'sum' },
+                expandedByDefault: true,
+                groupFooters: true
+            })
+        ])
+        const footers = grid.preWindowNodes.filter((node) => node.id.startsWith('footer:'))
+
+        expect(footers).toHaveLength(2)
+        expect(footers.map((node) => node.row.salary)).not.toContain(210_000)
+    })
+
     it('a formula column built over it', () => {
         const grid = makeGrid([formula<Person>({ columns: { doubled: 'salary * 2' } })])
 
