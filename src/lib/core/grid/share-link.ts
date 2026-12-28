@@ -1,7 +1,10 @@
 import { SNAPSHOT_VERSION, type GridSnapshot } from '../types/index.js'
 import { base64UrlToBytes, bytesToBase64Url } from '../utils/base64.js'
+import { deflateRaw, inflateRaw } from '../utils/raw-deflate.js'
 
 export const SHARE_LIMIT = 1800
+
+const MAX_STATE_BYTES = 256 * 1024
 
 function canonical(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(canonical)
@@ -32,23 +35,9 @@ function isSnapshot(value: unknown): value is GridSnapshot {
     )
 }
 
-async function deflate(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer> | null> {
+async function deflate(bytes: Uint8Array): Promise<Uint8Array | null> {
     try {
-        const stream = new Blob([bytes as BlobPart])
-            .stream()
-            .pipeThrough(new CompressionStream('deflate-raw'))
-        return new Uint8Array(await new Response(stream).arrayBuffer())
-    } catch {
-        return null
-    }
-}
-
-async function inflate(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayBuffer> | null> {
-    try {
-        const stream = new Blob([bytes as BlobPart])
-            .stream()
-            .pipeThrough(new DecompressionStream('deflate-raw'))
-        return new Uint8Array(await new Response(stream).arrayBuffer())
+        return await deflateRaw(bytes)
     } catch {
         return null
     }
@@ -79,10 +68,11 @@ export async function encodeSnapshot(snapshot: GridSnapshot): Promise<string> {
 export async function decodeSnapshot(token: string): Promise<GridSnapshot | null> {
     const marker = token[0]
     if (marker !== '0' && marker !== '1') return null
+    if (token.length > SHARE_LIMIT) return null
 
     try {
         const bytes = base64UrlToBytes(token.slice(1))
-        const json = marker === '1' ? await inflate(bytes) : bytes
+        const json = marker === '1' ? await inflateRaw(bytes, MAX_STATE_BYTES) : bytes
         if (!json) return null
 
         const parsed: unknown = JSON.parse(new TextDecoder().decode(json))

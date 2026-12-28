@@ -1,3 +1,5 @@
+import { inflateRaw } from '../../core/utils/index.js'
+
 interface ArchiveEntry {
     name: string
     method: number
@@ -68,42 +70,14 @@ export function readDirectory(bytes: Uint8Array): ArchiveEntry[] {
 }
 
 async function inflate(bytes: Uint8Array, name: string, limit: number): Promise<Uint8Array> {
-    const stream = new Blob([bytes as BlobPart])
-        .stream()
-        .pipeThrough(new DecompressionStream('deflate-raw'))
+    const data = await inflateRaw(bytes, limit)
+    if (data) return data
 
-    const reader = stream.getReader()
-    const chunks: Uint8Array[] = []
-    let total = 0
-
-    try {
-        for (;;) {
-            const { done, value } = await reader.read()
-            if (done) break
-            if (!value) continue
-
-            total += value.length
-            if (total > limit) {
-                await reader.cancel()
-                throw new RangeError(
-                    `"${name}" keeps unpacking past the ${limit.toLocaleString('en-US')} bytes ` +
-                        'this reads. An archive that unpacks to far more than it claims is the ' +
-                        'shape of a zip bomb, and reading the rest of it is the attack.'
-                )
-            }
-            chunks.push(value)
-        }
-    } finally {
-        reader.releaseLock()
-    }
-
-    const out = new Uint8Array(total)
-    let at = 0
-    for (const chunk of chunks) {
-        out.set(chunk, at)
-        at += chunk.length
-    }
-    return out
+    throw new RangeError(
+        `"${name}" keeps unpacking past the ${limit.toLocaleString('en-US')} bytes ` +
+            'this reads. An archive that unpacks to far more than it claims is the ' +
+            'shape of a zip bomb, and reading the rest of it is the attack.'
+    )
 }
 
 export async function readEntry(
