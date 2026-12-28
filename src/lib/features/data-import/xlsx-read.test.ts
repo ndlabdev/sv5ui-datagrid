@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BUILT_IN_STYLES, createWorkbook, StyleTable } from '../xlsx/index.js'
+import {
+    BUILT_IN_STYLES,
+    createWorkbook,
+    createZip,
+    StyleTable,
+    zipEntry
+} from '../xlsx/index.js'
 import { readDirectory } from './unzip.js'
 import {
     columnIndexOf,
@@ -161,6 +167,40 @@ describe('the pieces of a worksheet', () => {
             'A',
             'B & C'
         ])
+    })
+})
+
+describe('a workbook whose sheets were put in another order', () => {
+    const cell = (text: string) =>
+        `<worksheet><row><c t="inlineStr"><is><t>${text}</t></is></c></row></worksheet>`
+    const workbook = (target: (file: string) => string) =>
+        createZip([
+            zipEntry(
+                'xl/workbook.xml',
+                '<workbook><sheets><sheet name="Budget" sheetId="2" r:id="rId7"/>' +
+                    '<sheet name="Notes" sheetId="1" r:id="rId3"/></sheets></workbook>'
+            ),
+            zipEntry(
+                'xl/_rels/workbook.xml.rels',
+                '<Relationships>' +
+                    `<Relationship Id="rId3" Target="${target('sheet1.xml')}"/>` +
+                    `<Relationship Target="${target('budget.xml')}" Id="rId7"/>` +
+                    '</Relationships>'
+            ),
+            zipEntry('xl/worksheets/sheet1.xml', cell('from notes')),
+            zipEntry('xl/worksheets/budget.xml', cell('from budget'))
+        ])
+
+    it.each([
+        ['a relative path', (file: string) => `worksheets/${file}`],
+        ['an absolute path', (file: string) => `/xl/worksheets/${file}`]
+    ])('reads the file each sheet points at, by %s', async (_, target) => {
+        const first = await readXlsx(workbook(target))
+        expect(first.sheets).toEqual(['Budget', 'Notes'])
+        expect(first.rows).toEqual([['from budget']])
+
+        const second = await readXlsx(workbook(target), { sheet: 'Notes' })
+        expect(second.rows).toEqual([['from notes']])
     })
 })
 
