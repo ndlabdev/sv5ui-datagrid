@@ -89,6 +89,10 @@
     $effect.pre(() => {
         if (externalGrid) return
         grid.data = data ?? []
+    })
+
+    $effect.pre(() => {
+        if (externalGrid) return
         grid.columns.defs = columns ?? []
     })
 </script>
