@@ -1,4 +1,5 @@
 import type { EditTransaction } from '../../core/types/index.js'
+import { splitClipboardText } from '../../core/utils/index.js'
 
 export function groupChangesByRow(
     entries: { rowId: string; columnId: string; value: unknown }[]
@@ -13,7 +14,5 @@ export function groupChangesByRow(
 }
 
 export function parseClipboardMatrix(text: string): string[][] {
-    const normalized = text.replace(/\r\n?/g, '\n').replace(/\n$/, '')
-    if (normalized === '') return []
-    return normalized.split('\n').map((line) => line.split('\t'))
+    return splitClipboardText(text.replace(/\r\n?/g, '\n').replace(/\n$/, ''))
 }

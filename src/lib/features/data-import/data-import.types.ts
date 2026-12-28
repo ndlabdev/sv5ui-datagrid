@@ -1,5 +1,5 @@
 import { type ColumnDef } from '../../core/types/index.js'
-import type { DecimalMark } from './coerce.js'
+import type { DecimalMark } from '../../core/utils/index.js'
 import type { DuplicateScope } from './duplicates.js'
 import type { ProblemKind } from './stage.js'
 

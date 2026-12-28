@@ -1,6 +1,8 @@
+import type { StandardSchemaV1 } from '@standard-schema/spec'
 import { describe, expect, it } from 'vitest'
 import { createDataGrid, type GridState } from '../../core/grid/index.js'
 import type { ColumnDef } from '../../core/types/index.js'
+import { getRangeSelection, rangeSelection } from '../range-selection/index.js'
 import { parseClipboardMatrix } from './edit-batch.js'
 import { editing, getEditing } from './index.js'
 
@@ -110,5 +112,82 @@ describe('pasteText', () => {
         g.focus.focusCell({ row: -1, col: 0 })
         expect(edit.pasteText('X')).toBe(false)
         expect(g.data[0].name).toBe('Alice')
+    })
+})
+
+describe('a paste keeps the type of the column', () => {
+    interface Line {
+        id: string
+        done?: unknown
+        amount?: unknown
+        due?: unknown
+    }
+
+    function lines(data: Line[], columns: ColumnDef<Line>[]): GridState<Line> {
+        const built = createDataGrid<Line>({
+            columns,
+            data,
+            getRowId: (row) => row.id,
+            features: [editing(), rangeSelection()]
+        })
+        built.focus.focusCell({ row: 0, col: 0 })
+        return built
+    }
+
+    const typed: ColumnDef<Line>[] = [
+        { id: 'done', type: 'boolean', editable: true },
+        { id: 'amount', type: 'number', editable: true },
+        { id: 'due', type: 'date', editable: true }
+    ]
+
+    const held = (): Line[] => [
+        { id: 'a', done: true, amount: 1, due: null },
+        { id: 'b', done: true, amount: 2, due: new Date(2026, 0, 1) }
+    ]
+
+    const expected = { done: false, amount: 1200, due: new Date(2026, 1, 3) }
+
+    it('at the focused cell, an empty date cell included', () => {
+        const g = lines(held(), typed)
+        getEditing(g)!.pasteText('false\t1,200\t2026-02-03')
+        expect(g.data[0]).toEqual({ id: 'a', ...expected })
+    })
+
+    it('over a selected range', () => {
+        const g = lines(held(), typed)
+        const range = getRangeSelection(g)!
+        range.startRange(0, 0)
+        range.extendTo(1, 2)
+        range.pasteText('false\t1,200\t2026-02-03')
+        expect(g.data).toEqual([
+            { id: 'a', ...expected },
+            { id: 'b', ...expected }
+        ])
+    })
+
+    it('keeps a line break in the cell it was copied from', () => {
+        const g = lines(
+            [{ id: 'a' }, { id: 'b' }, { id: 'c', done: 'left' }],
+            [{ id: 'done', editable: true }]
+        )
+        getEditing(g)!.pasteText('"line 1\nline 2"\nnext')
+        expect(g.data.map((row) => row.done)).toEqual(['line 1\nline 2', 'next', 'left'])
+    })
+
+    it('hands a schema the text, since that is what it was written for', () => {
+        const seen: unknown[] = []
+        const schema: StandardSchemaV1 = {
+            '~standard': {
+                version: 1,
+                vendor: 'test',
+                validate: (value: unknown) => {
+                    seen.push(value)
+                    return { value: new Date(String(value)) }
+                }
+            }
+        }
+        const g = lines([held()[1]!], [{ id: 'due', type: 'date', editable: true, schema }])
+        getEditing(g)!.pasteText('2026-02-03')
+        expect(seen).toEqual(['2026-02-03'])
     })
 })

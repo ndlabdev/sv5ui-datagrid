@@ -1,6 +1,6 @@
 import { HEADER_ROW } from '../../core/interaction/index.js'
 import type { GridState } from '../../core/grid/index.js'
-import { popupOpen, toNumber } from '../../core/utils/index.js'
+import { isBlank, popupOpen } from '../../core/utils/index.js'
 import { readCell } from '../../core/grid/index.js'
 import type {
     ColumnDef,
@@ -21,6 +21,7 @@ import {
     undo,
     type UndoState
 } from './undo-stack.js'
+import { typedValue, withDates } from './typed-value.js'
 import { isPromise, runValidation, type Validated } from './validate.js'
 
 const EDITING = 'editing'
@@ -122,7 +123,9 @@ export class Editing<TRow> {
         def: ColumnDef<TRow>,
         raw: unknown
     ): Validated | Promise<Validated> {
-        const parsed = def.parse ? def.parse(raw, node.row) : parseByType(raw, def)
+        const parsed = def.parse
+            ? def.parse(raw, node.row)
+            : typedValue(raw, def, this.#grid.locale)
         return runValidation(parsed, node.row, def)
     }
 
@@ -342,6 +345,21 @@ export class Editing<TRow> {
         )
     }
 
+    #heldIn(def: ColumnDef<TRow>): unknown {
+        for (const node of this.#grid.sourceNodes) {
+            const value = readCell(node, def)
+            if (!isBlank(value)) return value
+        }
+        return undefined
+    }
+
+    asHeld = (edits: EditTransaction[]): EditTransaction[] =>
+        withDates(edits, {
+            defOf: (columnId) => this.#grid.columns.get(columnId)?.def,
+            heldIn: (def) => this.#heldIn(def),
+            locale: this.#grid.locale
+        })
+
     pasteText = (text: string): boolean | Promise<boolean> => {
         const matrix = parseClipboardMatrix(text)
         const { row, col } = this.#grid.focus.active
@@ -360,7 +378,7 @@ export class Editing<TRow> {
             }
             if (Object.keys(changes).length > 0) edits.push({ rowId: node.id, changes })
         }
-        return this.applyEdits(edits)
+        return this.applyEdits(this.asHeld(edits))
     }
 
     #writeEdits(
@@ -479,12 +497,6 @@ export function editing<TRow>(options: EditingOptions = {}): GridFeature<TRow> {
 
 export function getEditing<TRow>(grid: GridState<TRow>): Editing<TRow> | undefined {
     return grid.feature<Editing<TRow>>(EDITING)
-}
-
-function parseByType<TRow>(raw: unknown, def: ColumnDef<TRow>): unknown {
-    if (typeof raw !== 'string' || raw.trim() === '') return raw
-    if (def.type !== 'number' && def.type !== 'currency' && def.type !== 'percent') return raw
-    return toNumber(raw) ?? raw
 }
 
 const TYPED_EDITORS = new Set(['text', 'number', 'textarea'])
