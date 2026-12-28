@@ -254,10 +254,8 @@
         }
         if (!editing || editing.active || editing.rowEditId || !isPrintable(event)) return
 
-        const { row, col } = grid.focus.active
-        if (row < 0) return
-        const node = grid.preWindowNodes[row]
-        const column = grid.columns.visible[col]
+        const node = grid.focus.bodyNode
+        const column = grid.columns.visible[grid.focus.active.col]
         if (!node || !column || !editing.editableAt(node, column.def)) return
 
         event.preventDefault()

@@ -1,4 +1,3 @@
-import { HEADER_ROW } from '../../core/interaction/index.js'
 import type { GridState } from '../../core/grid/index.js'
 import { popupOpen, toNumber } from '../../core/utils/index.js'
 import { readCell } from '../../core/grid/index.js'
@@ -345,7 +344,7 @@ export class Editing<TRow> {
     pasteText = (text: string): boolean | Promise<boolean> => {
         const matrix = parseClipboardMatrix(text)
         const { row, col } = this.#grid.focus.active
-        if (matrix.length === 0 || row < 0) return false
+        if (matrix.length === 0 || !this.#grid.focus.bodyNode) return false
 
         const nodes = this.#grid.preWindowNodes
         const columns = this.#grid.columns.visible
@@ -400,10 +399,8 @@ export class Editing<TRow> {
 function activeCell<TRow>(
     grid: GridState<TRow>
 ): { node: RowNode<TRow>; def: ColumnDef<TRow> } | null {
-    const { row, col } = grid.focus.active
-    if (row === HEADER_ROW) return null
-    const node = grid.preWindowNodes[row]
-    const column = grid.columns.visible[col]
+    const node = grid.focus.bodyNode
+    const column = grid.columns.visible[grid.focus.active.col]
     if (!node || !column) return null
     return { node, def: column.def }
 }
