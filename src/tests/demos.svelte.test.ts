@@ -111,9 +111,9 @@ describe('persistence demo', () => {
         await expect.element(page.getByRole('grid')).toBeVisible()
 
         const snapshot = () => document.querySelector('pre')?.textContent ?? ''
-        expect(snapshot()).not.toContain('sorting')
+        expect(snapshot()).toContain('"sorting": []')
 
         await page.getByRole('button', { name: 'Sort theo price ↓' }).click()
-        await expect.poll(snapshot).toContain('sorting')
+        await expect.poll(snapshot).toContain('"columnId": "price"')
     })
 })
