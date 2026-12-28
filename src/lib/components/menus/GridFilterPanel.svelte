@@ -17,7 +17,8 @@
         filterTypeOf,
         filterUnitScaleOf,
         getFiltering,
-        MAX_CONDITIONS
+        MAX_CONDITIONS,
+        VALUES_DRAWN
     } from '../../features/filtering/index.js'
     import { formatCellText } from '../../core/utils/format.js'
     import { getGridContext } from '../internal/context.js'
@@ -53,6 +54,7 @@
     let draft = $state(emptyDraft('text'))
     let setSearch = $state('')
     let setSelected = $state.raw<SetFilterValue[]>([])
+    let drawnCount = $state(VALUES_DRAWN)
 
     const distinct = $derived(open && type === 'set' ? filteringState.distinctFor(column.id) : [])
     const distinctShown = $derived.by(() => {
@@ -62,6 +64,21 @@
             (entry === null ? labels.blankValue : shown(entry)).toLowerCase().includes(query)
         )
     })
+
+    const distinctDrawn = $derived(distinctShown.slice(0, drawnCount))
+
+    $effect(() => {
+        void distinctShown
+        drawnCount = VALUES_DRAWN
+    })
+
+    function drawMore(event: Event) {
+        const list = event.currentTarget as HTMLElement
+        const left = list.scrollHeight - list.scrollTop - list.clientHeight
+        if (left < list.clientHeight && drawnCount < distinctShown.length) {
+            drawnCount += VALUES_DRAWN
+        }
+    }
 
     $effect(() => {
         if (!open || !type) return
@@ -210,8 +227,8 @@
                     icon="lucide:search"
                     bind:value={setSearch}
                 />
-                <div class="max-h-56 space-y-0.5 overflow-auto">
-                    {#each distinctShown as entry (entry)}
+                <div class="max-h-56 space-y-0.5 overflow-auto" onscroll={drawMore}>
+                    {#each distinctDrawn as entry (entry)}
                         <div class={slots.chooserItem({ class: theme('chooserItem') })}>
                             <Checkbox
                                 label={entry === null ? labels.blankValue : shown(entry)}

@@ -4,7 +4,7 @@ import { setKeyOf } from '../../core/utils/index.js'
 
 export { setKeyOf }
 
-export const DISTINCT_VALUES_CAP = 200
+export const VALUES_DRAWN = 200
 
 const cache = new WeakMap<object, Map<string, SetFilterValue[]>>()
 
@@ -21,7 +21,7 @@ export function distinctValuesCached<TRow>(
     const key = `${def.id}#${readerToken(reader)}`
     let values = byColumn.get(key)
     if (!values) {
-        values = distinctValues(nodes, def, DISTINCT_VALUES_CAP, reader)
+        values = distinctValues(nodes, def, reader)
         byColumn.set(key, values)
     }
     return values
@@ -30,23 +30,17 @@ export function distinctValuesCached<TRow>(
 export function distinctValues<TRow>(
     nodes: RowNode<TRow>[],
     def: ColumnDef<TRow>,
-    cap: number = DISTINCT_VALUES_CAP,
     reader?: CellValueReader<TRow>
 ): SetFilterValue[] {
     const seen = new Set<SetFilterValue>()
 
-    for (const node of nodes) {
-        const value = setKeyOf(readCell(node, def, reader))
-        if (!seen.has(value)) {
-            seen.add(value)
-            if (seen.size >= cap) break
-        }
-    }
+    for (const node of nodes) seen.add(setKeyOf(readCell(node, def, reader)))
 
+    const { compare } = new Intl.Collator()
     return [...seen].sort((a, b) => {
         if (a === null) return 1
         if (b === null) return -1
         if (typeof a === 'number' && typeof b === 'number') return a - b
-        return String(a).localeCompare(String(b))
+        return compare(String(a), String(b))
     })
 }

@@ -819,3 +819,59 @@ describe('the data ops demo', () => {
         expect(reads - drawn).toBeGreaterThanOrEqual(500)
     })
 })
+
+describe('a set column with more values than a list can draw', () => {
+    interface Item {
+        id: string
+        code: string
+    }
+
+    const ItemGrid = DataGrid as unknown as Component<DataGridProps<Item>>
+    const codeOf = (at: number) => `C${String(at).padStart(4, '0')}`
+
+    async function renderItems(count: number) {
+        const grid = createDataGrid<Item>({
+            columns: [{ id: 'code', header: 'Code', width: 300, filter: 'set' }],
+            data: Array.from({ length: count }, (_, i) => ({ id: `i${i}`, code: codeOf(i) })),
+            getRowId: (row) => row.id,
+            features: [filtering({ floatingRow: true }), pagination({ pageSize: 10 })]
+        })
+        const screen = await render(ItemGrid, { grid })
+        await expect.element(screen.getByRole('grid')).toBeVisible()
+        return { grid, trigger: page.getByRole('button', { name: 'Code filter value' }) }
+    }
+
+    it('opens the panel, where every value can be searched and picked', async () => {
+        const { grid, trigger } = await renderItems(700)
+        await trigger.click()
+
+        const panel = page.getByRole('dialog')
+        await expect.element(panel).toBeVisible()
+        await panel.getByRole('textbox').fill(codeOf(699))
+        await panel.getByText(codeOf(699)).click()
+        await panel.getByRole('button', { name: 'Apply' }).click()
+
+        await expect
+            .poll(() => getFiltering(grid)!.columnFilters.code)
+            .toEqual({ kind: 'set', values: [codeOf(699)] })
+    })
+
+    it('draws more of the panel list as it is scrolled', async () => {
+        const { trigger } = await renderItems(700)
+        await trigger.click()
+        await expect.element(page.getByRole('dialog')).toBeVisible()
+
+        const boxes = () => page.getByRole('dialog').getByRole('checkbox').elements().length
+        expect(boxes()).toBe(200)
+        const list = page.getByRole('dialog').element().querySelector('.overflow-auto')!
+        list.scrollTop = list.scrollHeight
+        await expect.poll(boxes).toBe(400)
+    })
+
+    it('keeps its own list for a short one', async () => {
+        const { grid, trigger } = await renderItems(5)
+        await trigger.click()
+        await expect.element(page.getByRole('option', { name: codeOf(4) })).toBeVisible()
+        expect(getFiltering(grid)!.filterFor).toBeNull()
+    })
+})

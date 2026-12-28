@@ -1,4 +1,4 @@
-export { DISTINCT_VALUES_CAP, distinctValues } from './distinct-values.js'
+export { distinctValues, VALUES_DRAWN } from './distinct-values.js'
 export {
     buildColumnFilter,
     draftFromFilter,

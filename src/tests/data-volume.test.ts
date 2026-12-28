@@ -12,7 +12,7 @@ import {
     sorting
 } from '$lib/index.js'
 import { createColumnState } from '../lib/core/columns/index.js'
-import { distinctValues, DISTINCT_VALUES_CAP } from '../lib/features/filtering/index.js'
+import { distinctValues } from '../lib/features/filtering/index.js'
 import { rowsToMatrix, toCsv } from '../lib/features/selection/index.js'
 import { buildRowNodes } from '../lib/core/grid/index.js'
 
@@ -251,15 +251,15 @@ describe('a million rows', () => {
     )
 })
 
-describe('the value list stays a list a person can read', () => {
-    it('caps what it offers however many rows there are', () => {
+describe('the value list holds what the column holds', () => {
+    it('offers every value however many rows there are', () => {
         const nodes = buildRowNodes(makeRows(100_000), (row) => row.id)
         const values = distinctValues(nodes, { id: 'name' })
-        expect(values.length).toBeLessThanOrEqual(DISTINCT_VALUES_CAP)
         expect(new Set(values).size).toBe(values.length)
+        expect(values.length).toBe(new Set(nodes.map((node) => node.row.name)).size)
     })
 
-    it('offers every value of a small column without capping it', () => {
+    it('offers the values of a small column in order', () => {
         const nodes = buildRowNodes(makeRows(1000), (row) => row.id)
         expect(distinctValues(nodes, { id: 'dept' })).toEqual(DEPTS.toSorted())
     })
