@@ -115,6 +115,47 @@ describe('sanitizeRules', () => {
     })
 })
 
+describe('the paint of a restored rule', () => {
+    const styleOf = (style: Record<string, string>) =>
+        (sanitizeRules([{ kind: 'topN', column: 'a', style }])![0] as { style?: object }).style
+
+    it.each(['url(a)', 'URL(a)', 'u\\72l(a)', 'image-set("a" 1x)'])('drops %s', (value) => {
+        expect(styleOf({ 'background-image': value })).toBeUndefined()
+    })
+
+    it('drops what lays a cell out', () => {
+        const kept = styleOf({ position: 'fixed', '--dg-row-h': '900px', color: 'red' })
+        expect(kept).toEqual({ color: 'red' })
+    })
+
+    it('keeps what colours a cell', () => {
+        const style = {
+            'background-color': 'color-mix(in oklab, var(--color-error) 20%, transparent)',
+            'background-image': 'linear-gradient(to right, red 0 40%, transparent 40%)',
+            'font-weight': '700',
+            'font-family': '"Inter", sans-serif',
+            'text-decoration': 'line-through',
+            'border-color': 'rgb(1 2 3 / 40%)',
+            '--badge': 'oklch(0.7 0.1 200)'
+        }
+        expect(styleOf(style)).toEqual(style)
+    })
+
+    it('takes a colour and nothing after it', () => {
+        const [bar, scale] = sanitizeRules([
+            {
+                kind: 'dataBar',
+                column: 'a',
+                color: 'red), url(a',
+                negativeColor: 'var(--color-error)'
+            },
+            { kind: 'colorScale', column: 'a', from: 'red', via: 'url(b)', to: 'hsl(1 2% 3%)' }
+        ])!
+        expect(bar).toMatchObject({ color: undefined, negativeColor: 'var(--color-error)' })
+        expect(scale).toMatchObject({ from: 'red', via: undefined, to: 'hsl(1 2% 3%)' })
+    })
+})
+
 describe('ruleId', () => {
     it('falls back to the position for a rule that never got one', () => {
         expect(ruleId({ kind: 'duplicates', column: 'email' }, 3)).toBe('duplicates:3')

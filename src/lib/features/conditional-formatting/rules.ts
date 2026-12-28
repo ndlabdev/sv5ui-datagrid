@@ -1,5 +1,6 @@
 import { FormulaSyntaxError, type Node, parse } from '../formula/index.js'
 import type { FormatTarget, FormatRule } from './conditional-formatting.types.js'
+import { inertColor, inertStyle } from './css-values.js'
 
 export const MAX_RULES = 64
 
@@ -90,10 +91,12 @@ function styleOf(value: unknown): Record<string, string> | undefined {
     for (const [property, declaration] of Object.entries(value as Record<string, unknown>)) {
         if (typeof declaration === 'string') out[property] = declaration
     }
-    return Object.keys(out).length > 0 ? out : undefined
+    return inertStyle(out)
 }
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
+
+const color = (value: unknown): string | undefined => inertColor(text(value))
 
 const finite = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -132,9 +135,9 @@ function ruleOf(source: Record<string, unknown>): FormatRule | null {
                 ...base,
                 column: column!,
                 kind,
-                from: text(source.from),
-                to: text(source.to),
-                via: text(source.via),
+                from: color(source.from),
+                to: color(source.to),
+                via: color(source.via),
                 min: finite(source.min),
                 max: finite(source.max)
             }
@@ -143,8 +146,8 @@ function ruleOf(source: Record<string, unknown>): FormatRule | null {
                 ...base,
                 column: column!,
                 kind,
-                color: text(source.color),
-                negativeColor: text(source.negativeColor),
+                color: color(source.color),
+                negativeColor: color(source.negativeColor),
                 min: finite(source.min),
                 max: finite(source.max)
             }

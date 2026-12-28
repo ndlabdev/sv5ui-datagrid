@@ -16,6 +16,10 @@ export interface FormatPaint {
     /**
      * Declarations written onto the cell, keyed by CSS property. A value is
      * cut at the first `;`, so one entry stays one declaration.
+     *
+     * A rule that comes back from a snapshot, a share link included, keeps
+     * only the declarations that style the text, the colours and the borders
+     * of a cell. Declare the rule in code for anything else.
      */
     style?: Record<string, string>
 }
