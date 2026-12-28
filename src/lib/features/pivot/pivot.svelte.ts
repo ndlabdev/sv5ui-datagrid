@@ -8,7 +8,7 @@ import {
     measureRowId
 } from './pivot-ids.js'
 import { defaultHeader, measuredLook } from './pivot-headers.js'
-import { type CellRead, gateReader, type GridState, rawRead } from '../../core/grid/index.js'
+import { type CellRead, declaredReader, gateReader, type GridState } from '../../core/grid/index.js'
 import { type ColumnDef, type RowNode } from '../../core/types/index.js'
 import { mutator, numericOrNull, withComputed } from '../../core/utils/index.js'
 import { flattenColumns } from '../../core/columns/header-groups.js'
@@ -378,7 +378,7 @@ export class Pivot<TRow> {
 
         return pivotCrossing(this.#grid.sourceNodes, {
             columns,
-            read: rawRead,
+            read: declaredReader(this.#grid, 'render'),
             limit,
             declared: this.#options.columnKeys,
             ...(this.#ranking ? { order: this.#ranking } : {})
@@ -564,9 +564,10 @@ export class Pivot<TRow> {
         if (!order) return undefined
 
         const at = order.measure ?? 0
+        const read = declaredReader(this.#grid, 'render')
         return {
             direction: order.direction ?? 'desc',
-            score: (rows: TRow[]) => numericOrNull(this.#measureOver(at, rows, rawRead))
+            score: (rows: TRow[]) => numericOrNull(this.#measureOver(at, rows, read))
         }
     }
 
@@ -604,12 +605,12 @@ export class Pivot<TRow> {
         if (!cut) return undefined
 
         const { many, field, at } = cut
-        const buckets = groupsByKey(nodes, field, rawRead)
+        const read = gateReader(this.#grid, 'render')
+        const buckets = groupsByKey(nodes, field, read)
         if (buckets.length <= many) return undefined
 
         if (at >= this.values.length) this.#warnRankMeasure(at)
 
-        const read = gateReader(this.#grid, 'render')
         const scored = buckets.map((bucket) => ({
             bucket,
             score: numericOrNull(
@@ -728,7 +729,7 @@ export class Pivot<TRow> {
         if (ref.keys.length === 0) return gathered
 
         const across = this.#columnDefs()
-        return gathered.filter((row) => startsWithKeys(row, across, rawRead, ref.keys))
+        return gathered.filter((row) => startsWithKeys(row, across, read, ref.keys))
     }
 
     #othersId(): string | undefined {

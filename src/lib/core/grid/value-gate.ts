@@ -72,3 +72,15 @@ export function gateReader<TRow>(grid: GridState<TRow>, purpose: CellValuePurpos
         return gate ? readCell(node, gate.def, gate.reader) : getCellValue(node.row, column)
     }
 }
+
+export function declaredReader<TRow>(
+    grid: GridState<TRow>,
+    purpose: CellValuePurpose
+): CellRead<TRow> {
+    const readers = new Map<string, CellValueReader<TRow> | undefined>()
+
+    return (node, def) => {
+        if (!readers.has(def.id)) readers.set(def.id, grid.declaredReaderFor(def, purpose))
+        return readCell(node, def, readers.get(def.id))
+    }
+}
