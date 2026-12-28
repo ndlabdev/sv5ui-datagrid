@@ -29,7 +29,15 @@ const NUMBER_OPS = new Set<string>([
     'blank',
     'notBlank'
 ])
-const DATE_OPS = new Set<string>(['equals', 'before', 'after', 'between', 'blank', 'notBlank'])
+const DATE_OPS = new Set<string>([
+    'equals',
+    'notEqual',
+    'before',
+    'after',
+    'between',
+    'blank',
+    'notBlank'
+])
 const PRESENCE_OPS = new Set<string>(['blank', 'notBlank'])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
