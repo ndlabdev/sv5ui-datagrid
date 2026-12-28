@@ -126,18 +126,21 @@ export class Editing<TRow> {
         return runValidation(parsed, node.row, def)
     }
 
-    #applyTransaction(tx: EditTransaction): EditTransaction {
-        const node = this.#nodeById(tx.rowId)
-        if (!node) return { rowId: tx.rowId, changes: {} }
-
-        const before: Record<string, unknown> = {}
-        const row = node.row as Record<string, unknown>
-        for (const key of Object.keys(tx.changes)) before[key] = row[key]
-
+    #applyTransactions(transactions: EditTransaction[]): EditTransaction[] {
         const data = this.#grid.data.slice()
-        data[node.index] = { ...row, ...tx.changes } as TRow
+        const before = transactions.map(({ rowId, changes }) => {
+            const node = this.#nodeById(rowId)
+            if (!node) return { rowId, changes: {} }
+
+            const row = data[node.index] as Record<string, unknown>
+            data[node.index] = { ...row, ...changes } as TRow
+            return {
+                rowId,
+                changes: Object.fromEntries(Object.keys(changes).map((key) => [key, row[key]]))
+            }
+        })
         this.#grid.data = data
-        return { rowId: tx.rowId, changes: before }
+        return before
     }
 
     #emitCellEdits(applied: EditTransaction, before: EditTransaction): void {
@@ -162,7 +165,7 @@ export class Editing<TRow> {
             rowId: node.id,
             changes: { [columnId]: validated.value }
         }
-        const before = this.#applyTransaction(after)
+        const [before] = this.#applyTransactions([after])
         this.#undo = pushCommand(this.#undo, { before: [before], after: [after] })
         this.#emitCellEdits(after, before)
         this.active = null
@@ -282,7 +285,7 @@ export class Editing<TRow> {
             this.#grid.announcer.announce(this.#grid.announcerStrings.editInvalid(first))
             return false
         }
-        const before = this.#applyTransaction({ rowId: node.id, changes })
+        const [before] = this.#applyTransactions([{ rowId: node.id, changes }])
         this.#undo = pushCommand(this.#undo, {
             before: [before],
             after: [{ rowId: node.id, changes }]
@@ -301,10 +304,8 @@ export class Editing<TRow> {
     }
 
     #replay(transactions: EditTransaction[]): void {
-        for (const tx of transactions) {
-            const before = this.#applyTransaction(tx)
-            this.#emitCellEdits(tx, before)
-        }
+        const before = this.#applyTransactions(transactions)
+        transactions.forEach((tx, index) => this.#emitCellEdits(tx, before[index]))
     }
 
     undo = (): void => {
@@ -387,7 +388,7 @@ export class Editing<TRow> {
                 value: entry.validated.value
             }))
         )
-        const before = after.map((tx) => this.#applyTransaction(tx))
+        const before = this.#applyTransactions(after)
         this.#undo = pushCommand(this.#undo, { before, after })
 
         for (let index = 0; index < after.length; index++) {
