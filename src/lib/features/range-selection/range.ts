@@ -45,14 +45,6 @@ export function rangeSize(range: CellRange): number {
     return rangeRows(range) * rangeCols(range)
 }
 
-export function cellsOf(range: CellRange): CellPosition[] {
-    const cells: CellPosition[] = []
-    for (let row = range.top; row <= range.bottom; row++) {
-        for (let col = range.left; col <= range.right; col++) cells.push({ row, col })
-    }
-    return cells
-}
-
 export function boundsOf(ranges: CellRange[]): CellRange | null {
     if (ranges.length === 0) return null
     return ranges.reduce((bounds, range) => ({
@@ -71,30 +63,6 @@ export function clampRange(range: CellRange, maxRow: number, maxCol: number): Ce
         bottom: Math.min(maxRow, range.bottom),
         right: Math.min(maxCol, range.right)
     }
-}
-
-export function pasteTargets(
-    target: CellRange,
-    blockRows: number,
-    blockCols: number
-): { row: number; col: number; blockRow: number; blockCol: number }[] {
-    if (blockRows === 0 || blockCols === 0) return []
-
-    const rows = Math.max(rangeRows(target), blockRows)
-    const cols = Math.max(rangeCols(target), blockCols)
-    const targets: { row: number; col: number; blockRow: number; blockCol: number }[] = []
-
-    for (let rowOffset = 0; rowOffset < rows; rowOffset++) {
-        for (let colOffset = 0; colOffset < cols; colOffset++) {
-            targets.push({
-                row: target.top + rowOffset,
-                col: target.left + colOffset,
-                blockRow: rowOffset % blockRows,
-                blockCol: colOffset % blockCols
-            })
-        }
-    }
-    return targets
 }
 
 export function parseTsv(text: string): string[][] {

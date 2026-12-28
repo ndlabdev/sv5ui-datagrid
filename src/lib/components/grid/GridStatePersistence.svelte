@@ -1,6 +1,7 @@
 <script lang="ts" generics="TRow">
     import { untrack } from 'svelte'
     import { type GridState, normalizeSnapshot } from '../../core/grid/index.js'
+    import { readStored, writeStored } from '../../core/utils/index.js'
     import type { GridSnapshot, PersistStateOptions } from '../../core/types/index.js'
 
     let { grid, options }: { grid: GridState<TRow>; options: PersistStateOptions } = $props()
@@ -10,11 +11,8 @@
     const key = untrack(() => options.key)
 
     untrack(() => {
-        if (typeof localStorage === 'undefined') return
         try {
-            const raw = localStorage.getItem(key)
-            if (raw === null) return
-            const snapshot = normalizeSnapshot(JSON.parse(raw) as unknown, options.migrate)
+            const snapshot = normalizeSnapshot(readStored(key), options.migrate)
             if (snapshot) grid.setState(snapshot)
         } catch {}
     })
@@ -28,9 +26,7 @@
             timer = null
         }
         if (pending === null) return
-        try {
-            localStorage.setItem(key, JSON.stringify(pending))
-        } catch {}
+        writeStored(key, pending)
         pending = null
     }
 

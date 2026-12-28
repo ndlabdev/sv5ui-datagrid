@@ -1,10 +1,14 @@
 export {
     clampToMax,
+    dayOf,
+    dayText,
     DEFAULT_EMPTY_TEXT,
     formatCellText,
-    localDay,
     MS_PER_DAY,
+    timeOf,
+    timeText,
     toDate,
+    toEpochDay,
     toNumber
 } from './format.js'
 export { idSetWith, idSetWithout } from './id-set.js'
@@ -13,7 +17,9 @@ export { numericOrNull } from './number.js'
 export { isInPortal, popupOpen } from './popup.js'
 export { mutator } from './reactivity.js'
 export { inlineDelta, inlineOffset, isRtl, scrollStart, setScrollStart } from './scroll.js'
+export { readStored, writeStored } from './storage.js'
 export { inlineStyle } from './style.js'
+export { downloadBlob, writeClipboardText } from './system.js'
 export { safeHref } from './url.js'
 export {
     getCellValue,

@@ -1,4 +1,4 @@
-import { formatCellText, toDate } from '../../core/utils/index.js'
+import { dayOf, downloadBlob, formatCellText, timeOf, toDate } from '../../core/utils/index.js'
 import { readCell } from '../../core/grid/index.js'
 import {
     isSyntheticColumn,
@@ -10,17 +10,7 @@ import {
 
 export type CellMatrix = string[][]
 
-function pad(value: number, width = 2): string {
-    return String(value).padStart(width, '0')
-}
-
-function isoDay(date: Date): string {
-    return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-function isoDateTime(date: Date): string {
-    return `${isoDay(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
+const dateTimeOf = (date: Date): string => `${dayOf(date)}T${timeOf(date)}`
 
 function cellText<TRow>(value: unknown, def?: ColumnDef<TRow>): string {
     if (value === null || value === undefined) return ''
@@ -28,9 +18,9 @@ function cellText<TRow>(value: unknown, def?: ColumnDef<TRow>): string {
     const type = def?.type
     if (type === 'date' || type === 'datetime') {
         const date = toDate(value)
-        if (date) return type === 'date' ? isoDay(date) : isoDateTime(date)
+        if (date) return type === 'date' ? dayOf(date) : dateTimeOf(date)
     }
-    if (value instanceof Date) return isoDateTime(value)
+    if (value instanceof Date) return dateTimeOf(value)
     return String(value)
 }
 
@@ -109,12 +99,5 @@ export function toCsv(matrix: CellMatrix, delimiter: string = DEFAULT_CSV_DELIMI
 }
 
 export function downloadCsv(csv: string, filename: string): void {
-    if (typeof document === 'undefined') return
-    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 0)
+    downloadBlob(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }), filename)
 }

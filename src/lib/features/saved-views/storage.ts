@@ -1,3 +1,4 @@
+import { readStored, writeStored } from '../../core/utils/index.js'
 import type { SavedView, SavedViewStorage } from './saved-views.types.js'
 
 export const DEFAULT_VIEWS_KEY = 'sv5ui-datagrid:views'
@@ -13,34 +14,18 @@ function isView(value: unknown): value is SavedView {
     )
 }
 
-export function parseViews(raw: string | null): SavedView[] | null {
-    if (!raw) return null
-    try {
-        const parsed: unknown = JSON.parse(raw)
-        if (!Array.isArray(parsed)) return null
-        const views = parsed.filter(isView)
-        return views.length > 0 ? views : null
-    } catch {
-        return null
-    }
+export function viewsIn(stored: unknown): SavedView[] | null {
+    if (!Array.isArray(stored)) return null
+    const views = stored.filter(isView)
+    return views.length > 0 ? views : null
 }
 
 export const localStorageViews: SavedViewStorage = {
     read(key) {
-        if (typeof localStorage === 'undefined') return null
-        try {
-            return parseViews(localStorage.getItem(key))
-        } catch {
-            return null
-        }
+        return viewsIn(readStored(key))
     },
     write(key, views) {
-        if (typeof localStorage === 'undefined') return
-        try {
-            localStorage.setItem(key, JSON.stringify(views))
-        } catch {
-            return
-        }
+        writeStored(key, views)
     }
 }
 

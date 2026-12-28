@@ -2,6 +2,7 @@
     import { untrack } from 'svelte'
     import { SELECTION_COLUMN_ID } from '../../core/types/index.js'
     import { getAdvancedFilter } from '../../features/advanced-filter/advanced-filter.svelte.js'
+    import { ADVANCED_OPS } from '../../features/advanced-filter/advanced-ops.js'
     import {
         distinctValues,
         isFilterable,
@@ -25,24 +26,7 @@
 
     let {
         grid: gridProp,
-        operators = [
-            'contains',
-            'notContains',
-            'equals',
-            'notEqual',
-            'startsWith',
-            'endsWith',
-            'gt',
-            'gte',
-            'lt',
-            'lte',
-            'between',
-            'before',
-            'after',
-            'in',
-            'blank',
-            'notBlank'
-        ],
+        operators = ADVANCED_OPS,
         debounce = 200,
         class: className
     }: {

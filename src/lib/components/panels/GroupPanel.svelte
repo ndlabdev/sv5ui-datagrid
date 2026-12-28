@@ -1,9 +1,10 @@
 <script lang="ts" generics="TRow">
     import { untrack } from 'svelte'
-    import { Button, DropdownMenu, Icon } from 'sv5ui'
+    import { Button, DropdownMenu } from 'sv5ui'
     import { getGrouping } from '../../features/grouping/grouping.svelte.js'
     import { datagridVariants } from '../datagrid.variants.js'
     import type { GridState } from '$lib/index.js'
+    import AxisChip from '../internal/AxisChip.svelte'
     import { getGridContext } from '../internal/context.js'
     import { getGridTheme } from '../internal/theme.js'
 
@@ -45,42 +46,19 @@
         <span class={slots.groupPanelLabel({ class: theme('groupPanelLabel') })}>{t.groupBy}</span>
 
         {#each chips as chip, index (chip.id)}
-            <span class="inline-flex items-center gap-0.5">
-                {#if index > 0}
-                    <Icon
-                        name="lucide:chevron-right"
-                        class={slots.groupPanelSeparator({ class: theme('groupPanelSeparator') })}
-                    />
-                {/if}
-                <span class={slots.groupPanelChip({ class: theme('groupPanelChip') })}>
-                    <span class={slots.groupPanelChipLabel({ class: theme('groupPanelChipLabel') })}
-                        >{chip.header}</span
-                    >
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:chevron-left"
-                        aria-label={t.moveGroupEarlier(chip.header)}
-                        disabled={index === 0}
-                        onclick={() => grouping.moveGroup(chip.id, -1)}
-                    />
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:chevron-right"
-                        aria-label={t.moveGroupLater(chip.header)}
-                        disabled={index === chips.length - 1}
-                        onclick={() => grouping.moveGroup(chip.id, 1)}
-                    />
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:x"
-                        aria-label={t.removeGroup(chip.header)}
-                        onclick={() => grouping.ungroup(chip.id)}
-                    />
-                </span>
-            </span>
+            <AxisChip
+                {grid}
+                header={chip.header}
+                first={index === 0}
+                last={index === chips.length - 1}
+                labels={{
+                    earlier: t.moveGroupEarlier(chip.header),
+                    later: t.moveGroupLater(chip.header),
+                    remove: t.removeGroup(chip.header)
+                }}
+                onmove={(offset) => grouping.moveGroup(chip.id, offset)}
+                onremove={() => grouping.ungroup(chip.id)}
+            />
         {/each}
 
         {#if chips.length === 0}
