@@ -1,3 +1,4 @@
+import { tick } from 'svelte'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
@@ -57,6 +58,7 @@ describe('a page the app asks for', () => {
 
         cell()!.focus()
         state.focus.focusCell({ row: 2, col: 0 })
+        await tick()
         getPagination(state)!.setPage(3)
 
         await expect.element(page.getByText('Row 25', { exact: true })).toBeVisible()

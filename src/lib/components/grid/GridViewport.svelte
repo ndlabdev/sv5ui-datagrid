@@ -88,6 +88,7 @@
         if (!element || !element.contains(document.activeElement)) return
 
         pendingFocus = active
+        void virtualization?.virtualizer.viewportHeight
         untrack(() => bringIntoWindow(active))
     })
 
