@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-    BUILT_IN_STYLES,
-    createWorkbook,
-    createZip,
-    StyleTable,
-    zipEntry
-} from '../xlsx/index.js'
+import { BUILT_IN_STYLES, createWorkbook, createZip, StyleTable, zipEntry } from '../xlsx/index.js'
 import { readDirectory } from './unzip.js'
 import {
     columnIndexOf,
