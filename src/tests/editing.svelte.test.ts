@@ -297,6 +297,9 @@ describe('props that change after an edit', () => {
         await screen.rerender({ columns: [{ id: 'name', header: 'Full name', editable: true }] })
         await expect.element(screen.getByText('Full name')).toBeVisible()
         expect(cell().textContent?.trim()).toBe('edited')
+
+        await screen.rerender({ data: makeData(3) })
+        await expect.poll(() => cell().textContent?.trim()).toBe('Alice')
     })
 })
 
