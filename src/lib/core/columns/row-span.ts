@@ -6,14 +6,16 @@ interface ColumnRowSpans {
     span: number[]
 }
 
+const NO_SPANS: ReadonlyMap<string, ColumnRowSpans> = new Map()
+
 export function rowSpansOf<TRow>(
     grid: GridState<TRow>,
     nodes: RowNode<TRow>[]
-): Map<string, ColumnRowSpans> {
+): ReadonlyMap<string, ColumnRowSpans> {
     const spanning = grid.columns.visible.filter((column) => column.def.rowSpan)
-    const result = new Map<string, ColumnRowSpans>()
-    if (spanning.length === 0) return result
+    if (spanning.length === 0) return NO_SPANS
 
+    const result = new Map<string, ColumnRowSpans>()
     for (const column of spanning) {
         result.set(column.id, columnRowSpans(grid, column, nodes))
     }
