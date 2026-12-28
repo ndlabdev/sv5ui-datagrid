@@ -12,6 +12,7 @@ import type {
 } from '../../core/types/index.js'
 import { groupChangesByRow, parseClipboardMatrix } from './edit-batch.js'
 import type { EditingCell, EditingOptions, MoveDirection } from './editing.types.js'
+import { PendingCommit } from './pending-commit.js'
 import {
     canRedo,
     canUndo,
@@ -24,6 +25,11 @@ import {
 import { isPromise, runValidation, type Validated } from './validate.js'
 
 const EDITING = 'editing'
+
+interface RowEntry {
+    columnId: string
+    validated: Validated
+}
 
 export class Editing<TRow> {
     active = $state.raw<EditingCell | null>(null)
@@ -38,6 +44,8 @@ export class Editing<TRow> {
     readonly commitOnBlur: boolean
 
     #grid: GridState<TRow>
+    #cellCommit = new PendingCommit()
+    #rowCommit = new PendingCommit<RowEntry[]>()
 
     constructor(grid: GridState<TRow>, options: EditingOptions) {
         this.#grid = grid
@@ -79,10 +87,16 @@ export class Editing<TRow> {
         return this.#grid.nodeById(rowId)
     }
 
+    #leaveOpenEditor(): void {
+        this.#cellCommit.leave()
+        this.#rowCommit.leave()
+    }
+
     startEdit = (rowId: string, columnId: string): void => {
         const node = this.#nodeById(rowId)
         const def = this.#grid.columns.get(columnId)?.def
         if (!node || !def || !this.editableAt(node, def)) return
+        this.#leaveOpenEditor()
         this.active = { rowId, columnId }
         this.rowEditId = null
         this.draft = readCell(node, def, this.#grid.readerFor(def.id, 'edit'))
@@ -112,6 +126,11 @@ export class Editing<TRow> {
     }
 
     cancel = (): void => {
+        this.#cellCommit.drop()
+        this.#closeCell()
+    }
+
+    #closeCell(): void {
         this.active = null
         this.draft = undefined
         this.error = null
@@ -151,9 +170,14 @@ export class Editing<TRow> {
         }
     }
 
-    #commitValue(node: RowNode<TRow>, def: ColumnDef<TRow>, validated: Validated): boolean {
+    #commitValue(
+        node: RowNode<TRow>,
+        def: ColumnDef<TRow>,
+        validated: Validated,
+        open = true
+    ): boolean {
         if (validated.error !== null) {
-            this.error = validated.error
+            if (open) this.error = validated.error
             this.#grid.announcer.announce(this.#grid.announcerStrings.editInvalid(validated.error))
             return false
         }
@@ -165,21 +189,27 @@ export class Editing<TRow> {
         const before = this.#applyTransaction(after)
         this.#undo = pushCommand(this.#undo, { before: [before], after: [after] })
         this.#emitCellEdits(after, before)
-        this.active = null
-        this.draft = undefined
-        this.error = null
+        if (open) this.#closeCell()
         return true
     }
 
     commit = (): boolean | Promise<boolean> => {
         if (!this.active) return false
+        const { draft } = this
+        const repeated = this.#cellCommit.repeated(draft)
+        if (repeated) return repeated
+
         const node = this.#nodeById(this.active.rowId)
         const def = this.#grid.columns.get(this.active.columnId)?.def
         if (!node || !def) return false
 
-        const validated = this.#resolve(node, def, this.draft)
-        if (isPromise(validated))
-            return validated.then((result) => this.#commitValue(node, def, result))
+        const validated = this.#resolve(node, def, draft)
+        if (isPromise(validated)) {
+            return this.#cellCommit.wait(draft, validated, (result, open) =>
+                this.#commitValue(node, def, result, open)
+            )
+        }
+        this.#cellCommit.drop()
         return this.#commitValue(node, def, validated)
     }
 
@@ -206,8 +236,9 @@ export class Editing<TRow> {
     commitAndMove = (direction: MoveDirection): void => {
         const result = this.commit()
         if (isPromise(result)) {
+            if (!this.#cellCommit.claimMove()) return
             void result.then((ok) => {
-                if (ok) this.#move(direction)
+                if (ok && !this.active && !this.rowEditId) this.#move(direction)
             })
             return
         }
@@ -229,6 +260,7 @@ export class Editing<TRow> {
                 drafts[def.id] = readCell(node, def, this.#grid.readerFor(def.id, 'edit'))
             }
         }
+        this.#leaveOpenEditor()
         this.rowEditId = rowId
         this.active = null
         this.drafts = drafts
@@ -238,18 +270,23 @@ export class Editing<TRow> {
     commitRow = (): boolean | Promise<boolean> => {
         const rowId = this.rowEditId
         if (!rowId) return false
+        const { drafts } = this
+        const repeated = this.#rowCommit.repeated(drafts)
+        if (repeated) return repeated
+
         const node = this.#nodeById(rowId)
         if (!node) return false
 
         const columns = this.#grid.columns
-        const validations = Object.keys(this.drafts).flatMap((columnId) => {
+        const validations = Object.keys(drafts).flatMap((columnId) => {
             const def = columns.get(columnId)?.def
             if (!def || !this.editableAt(node, def)) return []
-            return [{ columnId, def, result: this.#resolve(node, def, this.drafts[columnId]) }]
+            return [{ columnId, def, result: this.#resolve(node, def, drafts[columnId]) }]
         })
 
         const anyAsync = validations.some((entry) => isPromise(entry.result))
         if (!anyAsync) {
+            this.#rowCommit.drop()
             return this.#commitRowValues(
                 node,
                 validations.map((entry) => ({
@@ -258,18 +295,18 @@ export class Editing<TRow> {
                 }))
             )
         }
-        return Promise.all(
+        const answers = Promise.all(
             validations.map(async (entry) => ({
                 columnId: entry.columnId,
                 validated: await entry.result
             }))
-        ).then((resolved) => this.#commitRowValues(node, resolved))
+        )
+        return this.#rowCommit.wait(drafts, answers, (resolved, open) =>
+            this.#commitRowValues(node, resolved, open)
+        )
     }
 
-    #commitRowValues(
-        node: RowNode<TRow>,
-        entries: { columnId: string; validated: Validated }[]
-    ): boolean {
+    #commitRowValues(node: RowNode<TRow>, entries: RowEntry[], open = true): boolean {
         const errors: Record<string, string> = {}
         const changes: Record<string, unknown> = {}
         for (const { columnId, validated } of entries) {
@@ -277,7 +314,7 @@ export class Editing<TRow> {
             else changes[columnId] = validated.value
         }
         if (Object.keys(errors).length > 0) {
-            this.rowErrors = errors
+            if (open) this.rowErrors = errors
             const [first] = Object.values(errors)
             this.#grid.announcer.announce(this.#grid.announcerStrings.editInvalid(first))
             return false
@@ -288,13 +325,16 @@ export class Editing<TRow> {
             after: [{ rowId: node.id, changes }]
         })
         this.#grid.events.emit('rowEdited', { rowId: node.id, changes })
-        this.rowEditId = null
-        this.drafts = {}
-        this.rowErrors = {}
+        if (open) this.#closeRow()
         return true
     }
 
     cancelRow = (): void => {
+        this.#rowCommit.drop()
+        this.#closeRow()
+    }
+
+    #closeRow(): void {
         this.rowEditId = null
         this.drafts = {}
         this.rowErrors = {}
