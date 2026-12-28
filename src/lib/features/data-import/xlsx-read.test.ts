@@ -115,6 +115,11 @@ describe('the pieces of a worksheet', () => {
         expect(readSheet(xml, [])).toEqual([[null, 2]])
     })
 
+    it('keeps an empty row that closes itself apart from the one below', () => {
+        const xml = '<row r="1"/><row r="2"><c r="A2"><v>5</v></c></row><row r="3" spans="1:1" />'
+        expect(readSheet(xml, [])).toEqual([[], [5]])
+    })
+
     it('keeps two empty cells apart rather than swallowing what follows', () => {
         const xml = '<row><c r="A1"/><c r="B1"/><c r="C1" t="s"><v>0</v></c></row>'
         expect(readSheet(xml, ['third'])).toEqual([[null, null, 'third']])

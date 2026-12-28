@@ -5,7 +5,7 @@ import { createZip, deflateEntries, zipEntry } from '../xlsx/index.js'
 import { dataImport, getDataImport } from './data-import.svelte.js'
 import { parseDelimited } from './delimited.js'
 import { readArchive, readDirectory, readEntry } from './unzip.js'
-import { readSharedStrings, readSheet, unescapeXml } from './xlsx-read.js'
+import { readDateStyles, readSharedStrings, readSheet, unescapeXml } from './xlsx-read.js'
 
 async function lyingZip(realBytes: number, declared: number): Promise<Uint8Array> {
     const [entry] = await deflateEntries([
@@ -60,6 +60,30 @@ describe('an XML document that attacks the reader', () => {
         const started = performance.now()
         readSheet(nasty, [])
         expect(performance.now() - started).toBeLessThan(2000)
+    })
+})
+
+describe('a worksheet that is not well formed', () => {
+    it.each([
+        ['<row>', (xml: string) => readSheet(xml, [])],
+        ['<si>', (xml: string) => readSharedStrings(xml)],
+        ['<numFmt numFmtId="1"', (xml: string) => readDateStyles(xml)]
+    ])('reads %s in one pass when it never closes', (piece, read) => {
+        const started = performance.now()
+        read(piece.repeat(100_000))
+        expect(performance.now() - started).toBeLessThan(2000)
+    })
+
+    it('refuses a cell past the last column instead of filling the gap to it', () => {
+        const far = (reference: string) => `<row r="1"><c r="${reference}"><v>1</v></c></row>`
+
+        expect(readSheet(far('XFD1'), [])[0]).toHaveLength(16_384)
+        expect(() => readSheet(far('XFE1'), [])).toThrow(/past the last column/)
+    })
+
+    it('counts the gaps it fills against what it reads at once', () => {
+        const wide = '<row><c r="XFD1"><v>1</v></c></row>'.repeat(3)
+        expect(() => readSheet(wide, [], { maxCells: 40_000 })).toThrow(/more than 40,000 cells/)
     })
 })
 

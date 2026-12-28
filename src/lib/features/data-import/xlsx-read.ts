@@ -1,4 +1,5 @@
 import { readArchive } from './unzip.js'
+import { attributeOf, elementsOf, firstBody } from './xml-scan.js'
 
 interface SheetCell {
     value: string | number | boolean | Date | null
@@ -43,12 +44,7 @@ function refuseDoctype(xml: string, what: string): void {
 
 function textOf(node: string): string {
     let out = ''
-    const pattern = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>|<t(?:\s[^>]*)?\/>/g
-    let match = pattern.exec(node)
-    while (match) {
-        out += unescapeXml(match[1] ?? '')
-        match = pattern.exec(node)
-    }
+    for (const { body } of elementsOf(node, 't')) out += unescapeXml(body ?? '')
     return out
 }
 
@@ -57,12 +53,7 @@ export function readSharedStrings(xml: string | undefined): string[] {
     refuseDoctype(xml, 'sharedStrings.xml')
 
     const strings: string[] = []
-    const pattern = /<si(?:\s[^>]*)?>([\s\S]*?)<\/si>|<si(?:\s[^>]*)?\/>/g
-    let match = pattern.exec(xml)
-    while (match) {
-        strings.push(match[1] === undefined ? '' : textOf(match[1]))
-        match = pattern.exec(xml)
-    }
+    for (const { body } of elementsOf(xml, 'si')) strings.push(textOf(body ?? ''))
     return strings
 }
 
@@ -98,7 +89,7 @@ function typedValue(text: string, context: CellContext): SheetCell['value'] | un
 function cellValue(cell: string, context: CellContext): SheetCell['value'] {
     if (context.type === 'inlineStr') return textOf(cell)
 
-    const raw = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(cell)?.[1]
+    const raw = firstBody(cell, 'v')
     if (raw === undefined) return null
 
     const text = unescapeXml(raw)
@@ -115,15 +106,14 @@ function cellValue(cell: string, context: CellContext): SheetCell['value'] {
 
 function customDateFormats(stylesXml: string): Set<number> {
     const ids = new Set<number>([14, 15, 16, 17, 22, 45, 46, 47])
-    const pattern = /<numFmt[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"/g
+    for (const { attributes } of elementsOf(stylesXml, 'numFmt')) {
+        const id = attributeOf(attributes, 'numFmtId')
+        if (id === undefined) continue
 
-    let match = pattern.exec(stylesXml)
-    while (match) {
-        const code = unescapeXml(match[2] ?? '')
-        if (/[dmyhs]/i.test(code) && !/[#0]/.test(code.replace(/\[[^\]]*\]/g, ''))) {
-            ids.add(Number(match[1]))
+        const code = unescapeXml(attributeOf(attributes, 'formatCode') ?? '')
+        if (/[dmyhs]/i.test(code) && !/[#0]/.test(code.replace(/\[[^\][]*\]/g, ''))) {
+            ids.add(Number(id))
         }
-        match = pattern.exec(stylesXml)
     }
     return ids
 }
@@ -134,40 +124,45 @@ export function readDateStyles(stylesXml: string | undefined): Set<number> {
     refuseDoctype(stylesXml, 'styles.xml')
 
     const dateFormats = customDateFormats(stylesXml)
-    const cellXfs = /<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? ''
-    const pattern = /<xf\b[^>]*>/g
 
     let index = 0
-    let entry = pattern.exec(cellXfs)
-    while (entry) {
-        const id = Number(/numFmtId="(\d+)"/.exec(entry[0])?.[1] ?? '0')
-        if (dateFormats.has(id)) styles.add(index)
+    for (const { attributes } of elementsOf(firstBody(stylesXml, 'cellXfs') ?? '', 'xf')) {
+        if (dateFormats.has(Number(attributeOf(attributes, 'numFmtId') ?? '0'))) styles.add(index)
         index += 1
-        entry = pattern.exec(cellXfs)
     }
     return styles
 }
 
+const MAX_COLUMNS = 16_384
+
+function placeOf(reference: string | undefined, next: number): number {
+    const letters = /^[A-Z]+(?=\d)/.exec(reference ?? '')?.[0]
+    if (letters === undefined) return next
+
+    const at = columnIndexOf(letters)
+    if (at >= MAX_COLUMNS) {
+        throw new RangeError(
+            `The worksheet places a cell at ${letters.slice(0, 12)}, past the last column a ` +
+                'spreadsheet has.'
+        )
+    }
+    return at
+}
+
 function readRow(body: string, strings: string[], dateStyles: Set<number>): SheetCell['value'][] {
     const cells: SheetCell['value'][] = []
-    const pattern = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
 
-    let match = pattern.exec(body)
-    while (match) {
-        const attributes = match[1] ?? ''
-        const reference = /r="([A-Z]+)\d+"/.exec(attributes)?.[1]
-        const at = reference ? columnIndexOf(reference) : cells.length
-        const styleText = /s="(\d+)"/.exec(attributes)?.[1]
+    for (const cell of elementsOf(body, 'c')) {
+        const at = placeOf(attributeOf(cell.attributes, 'r'), cells.length)
+        const style = attributeOf(cell.attributes, 's')
 
         while (cells.length < at) cells.push(null)
-        cells[at] = cellValue(match[2] ?? '', {
-            type: /t="([^"]+)"/.exec(attributes)?.[1],
-            style: styleText === undefined ? undefined : Number(styleText),
+        cells[at] = cellValue(cell.body ?? '', {
+            type: attributeOf(cell.attributes, 't'),
+            style: style === undefined ? undefined : Number(style),
             strings,
             dateStyles
         })
-
-        match = pattern.exec(body)
     }
 
     return cells
@@ -176,9 +171,32 @@ function readRow(body: string, strings: string[], dateStyles: Set<number>): Shee
 interface SheetLimits {
     dateStyles?: Set<number>
     maxRows?: number
+    maxCells?: number
 }
 
 const DEFAULT_SHEET_MAX_ROWS = 200_000
+const DEFAULT_SHEET_MAX_CELLS = 4_000_000
+
+function refuseTooMany(counted: {
+    rows: number
+    cells: number
+    maxRows: number
+    maxCells: number
+}): void {
+    const { rows, cells, maxRows, maxCells } = counted
+    if (rows > maxRows) {
+        throw new RangeError(
+            `The worksheet holds more than ${maxRows.toLocaleString('en-US')} rows, which is ` +
+                'more than this reads in one go. Split it, or raise maxRows.'
+        )
+    }
+    if (cells > maxCells) {
+        throw new RangeError(
+            `The worksheet holds more than ${maxCells.toLocaleString('en-US')} cells, which ` +
+                'is more than this reads in one go. Split it into smaller files.'
+        )
+    }
+}
 
 export function readSheet(
     xml: string,
@@ -190,19 +208,17 @@ export function readSheet(
     const dateStyles = limits.dateStyles ?? new Set<number>()
     const maxRows = limits.maxRows ?? DEFAULT_SHEET_MAX_ROWS
 
-    const rows: SheetCell['value'][][] = []
-    const pattern = /<row\b[^>]*>([\s\S]*?)<\/row>|<row\b[^>]*\/>/g
+    const maxCells = limits.maxCells ?? DEFAULT_SHEET_MAX_CELLS
 
-    let match = pattern.exec(xml)
-    while (match) {
-        rows.push(readRow(match[1] ?? '', strings, dateStyles))
-        if (rows.length > maxRows) {
-            throw new RangeError(
-                `The worksheet holds more than ${maxRows.toLocaleString('en-US')} rows, which is ` +
-                    'more than this reads in one go. Split it, or raise maxRows.'
-            )
-        }
-        match = pattern.exec(xml)
+    const rows: SheetCell['value'][][] = []
+    let cells = 0
+
+    for (const { body } of elementsOf(xml, 'row')) {
+        const row = readRow(body ?? '', strings, dateStyles)
+        rows.push(row)
+        cells += row.length
+
+        refuseTooMany({ rows: rows.length, cells, maxRows, maxCells })
     }
 
     while (rows.length > 0 && rows[rows.length - 1]!.every((cell) => cell === null)) rows.pop()
@@ -214,11 +230,8 @@ export function sheetNames(workbookXml: string | undefined): string[] {
     refuseDoctype(workbookXml, 'workbook.xml')
 
     const names: string[] = []
-    const pattern = /<sheet\b[^>]*name="([^"]*)"/g
-    let match = pattern.exec(workbookXml)
-    while (match) {
-        names.push(unescapeXml(match[1] ?? ''))
-        match = pattern.exec(workbookXml)
+    for (const { attributes } of elementsOf(workbookXml, 'sheet')) {
+        names.push(unescapeXml(attributeOf(attributes, 'name') ?? ''))
     }
     return names
 }
