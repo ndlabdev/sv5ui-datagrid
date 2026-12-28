@@ -106,7 +106,7 @@ export class ShowValuesAs<TRow> {
         this.#warnMissingAggregation()
         return applyShares(nodes, {
             shown: this.#shownHere(),
-            columns: this.#grid.columns.all.map((column) => column.def),
+            columns: this.#grid.columns.leafDefs,
             read: gateReader(this.#grid, 'render')
         })
     }
