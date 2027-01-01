@@ -115,6 +115,36 @@ describe('the pieces of a worksheet', () => {
         expect(readSheet(xml, [])).toEqual([[null, 2]])
     })
 
+    it('keeps an empty row that closes itself apart from the one below', () => {
+        const xml = '<row r="1"/><row r="2"><c r="A2"><v>5</v></c></row><row r="3" spans="1:1" />'
+        expect(readSheet(xml, [])).toEqual([[], [5]])
+    })
+
+    it('leaves out the columns that hold no value in any row', () => {
+        const xml =
+            '<row><c r="A1"><v>1</v></c><c r="XFD1" s="1"/></row>' +
+            '<row><c r="A2"><v>2</v></c><c r="B2"><v>3</v></c><c r="XFD2" s="1"/></row>'
+        expect(readSheet(xml, [])).toEqual([
+            [1, null],
+            [2, 3]
+        ])
+    })
+
+    it('keeps a column that has values under an empty header', () => {
+        const xml =
+            '<row><c r="A1"><v>1</v></c><c r="B1" s="1"/></row>' +
+            '<row><c r="A2"><v>2</v></c><c r="B2"><v>3</v></c></row>'
+        expect(readSheet(xml, [])).toEqual([
+            [1, null],
+            [2, 3]
+        ])
+    })
+
+    it('places a cell without a reference after the empty ones before it', () => {
+        const xml = '<row><c s="1"/><c r="C1" s="1"/><c><v>4</v></c></row>'
+        expect(readSheet(xml, [])).toEqual([[null, null, null, 4]])
+    })
+
     it('keeps two empty cells apart rather than swallowing what follows', () => {
         const xml = '<row><c r="A1"/><c r="B1"/><c r="C1" t="s"><v>0</v></c></row>'
         expect(readSheet(xml, ['third'])).toEqual([[null, null, 'third']])
