@@ -119,16 +119,21 @@
     }
     const pinnedHeaderClass = $derived(slots.pinnedHeaderCell({ class: theme('pinnedHeaderCell') }))
     const hasControls = $derived(Boolean(filteringState || columnOps))
-    const controlsBaseClass = $derived(slots.headerControls({ class: theme('headerControls') }))
+    const controlsBaseClass = $derived({
+        left: slots.headerControls({ align: 'left', class: theme('headerControls') }),
+        center: slots.headerControls({ align: 'center', class: theme('headerControls') }),
+        right: slots.headerControls({ align: 'right', class: theme('headerControls') })
+    } as const)
     const controlsPinnedClass = $derived(
         slots.headerControlsPinned({ class: theme('headerControlsPinned') })
     )
 
-    function controlsClass(columnId: string): string {
+    function controlsClass({ id: columnId, align }: ColumnState<unknown>): string {
+        const base = controlsBaseClass[align]
         const shown = filteringState
             ? columnId in filteringState.columnFilters || filteringState.filterFor === columnId
             : false
-        return shown ? `${controlsBaseClass} ${controlsPinnedClass}` : controlsBaseClass
+        return shown ? `${base} ${controlsPinnedClass}` : base
     }
     const resizeHandleClass = $derived(slots.resizeHandle({ class: theme('resizeHandle') }))
 
@@ -466,7 +471,7 @@
                     <span data-dg-spacer class="grow"></span>
                 {/if}
                 {#if hasControls && !isSyntheticColumn(column.id)}
-                    <span data-dg-noreorder class={controlsClass(column.id)}>
+                    <span data-dg-noreorder class={controlsClass(column)}>
                         {#if filteringState}
                             <GridFilterPanel {column} />
                         {/if}

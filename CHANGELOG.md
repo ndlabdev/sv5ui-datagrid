@@ -75,6 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pagination.** A page set by the app stays while a cell on another page has
   focus. (#80)
 
+- **Header.** The filter and menu buttons of a right-aligned column sit at the
+  start of its header. They covered the title, and a click meant to sort opened
+  the filter. (#108)
+
 - **Import.** A workbook whose sheets were reordered gives the sheet that was
   asked for. (#83)
 

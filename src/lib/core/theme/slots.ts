@@ -30,7 +30,7 @@ export const datagridSlots = {
     resizeHandle:
         'absolute inset-y-0 end-0 z-10 w-1.5 cursor-col-resize touch-none select-none hover:bg-primary/40 active:bg-primary',
     headerControls:
-        'absolute inset-y-0.5 end-1.5 flex items-center gap-0.5 bg-surface-container ps-2 opacity-0 transition-opacity group-hover/head:opacity-100 group-focus-within/head:opacity-100 [@media(hover:none)]:opacity-100',
+        'absolute inset-y-0.5 flex items-center gap-0.5 bg-surface-container opacity-0 transition-opacity group-hover/head:opacity-100 group-focus-within/head:opacity-100 [@media(hover:none)]:opacity-100',
     headerControlsPinned: 'opacity-100',
     menuButton: 'shrink-0',
     dropIndicator: 'pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-primary',

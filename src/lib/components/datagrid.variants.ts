@@ -7,18 +7,21 @@ export const datagridVariants = tv({
         align: {
             left: {
                 headerCell: 'justify-start text-start',
+                headerControls: 'end-1.5 ps-2',
                 cell: 'justify-start text-start',
                 rowSpanFill: 'justify-start text-start',
                 tooltipTrigger: 'justify-start text-start'
             },
             center: {
                 headerCell: 'justify-center text-center',
+                headerControls: 'end-1.5 ps-2',
                 cell: 'justify-center text-center',
                 rowSpanFill: 'justify-center text-center',
                 tooltipTrigger: 'justify-center text-center'
             },
             right: {
                 headerCell: 'justify-end text-end',
+                headerControls: 'start-1.5 pe-2',
                 cell: 'justify-end text-end',
                 rowSpanFill: 'justify-end text-end',
                 tooltipTrigger: 'justify-end text-end'

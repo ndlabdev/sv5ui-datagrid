@@ -176,6 +176,50 @@ describe('headerCell snippet', () => {
     })
 })
 
+describe('the filter and menu buttons of a header', () => {
+    async function headerOf(align: 'left' | 'right', dir: 'ltr' | 'rtl') {
+        const { screen } = await mount([
+            { id: 'revenue', header: 'Total', align, sortable: true, filter: 'number', width: 140 },
+            { id: 'name', header: 'Name', width: 140 }
+        ])
+        screen.container.dir = dir
+        const cell = headerCell(screen.container, 0)
+        const title = cell.querySelector<HTMLElement>('[data-dg-truncate]')!
+        const controls = cell.querySelector<HTMLElement>('span[data-dg-noreorder]')!
+        return { screen, cell, title, controls }
+    }
+
+    function topmostAt(element: HTMLElement): Element | null {
+        const { left, top, width, height } = element.getBoundingClientRect()
+        return document.elementFromPoint(left + width / 2, top + height / 2)
+    }
+
+    it.each([
+        ['left', 'ltr'],
+        ['left', 'rtl'],
+        ['right', 'ltr'],
+        ['right', 'rtl']
+    ] as const)('leave a title aligned %s in %s in sight', async (align, dir) => {
+        const { cell, title, controls } = await headerOf(align, dir)
+        const [named, buttons, whole] = [title, controls, cell].map((element) =>
+            element.getBoundingClientRect()
+        )
+
+        expect(title.contains(topmostAt(title))).toBe(true)
+        expect(buttons.right <= named.left || buttons.left >= named.right).toBe(true)
+        expect(buttons.left).toBeGreaterThanOrEqual(whole.left)
+        expect(buttons.right).toBeLessThanOrEqual(whole.right)
+    })
+
+    it('let a click on a right-aligned title sort the column', async () => {
+        const { screen, cell } = await headerOf('right', 'ltr')
+        await screen.getByText('Total', { exact: true }).click()
+
+        expect(cell.getAttribute('aria-sort')).toBe('ascending')
+        expect(document.querySelector('[role="dialog"]')).toBeNull()
+    })
+})
+
 describe('header column dividers', () => {
     it('draws one per column, and none past the last', async () => {
         const screen = await render(TypedDataGrid, {
