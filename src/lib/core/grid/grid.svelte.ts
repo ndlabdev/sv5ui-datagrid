@@ -5,6 +5,7 @@ import { defaultLabels, mergeLabels } from '../interaction/labels.js'
 import { resolveLocale } from '../interaction/locale.js'
 import { ColumnModel } from '../columns/column-model.svelte.js'
 import { groupIdsOf } from '../columns/header-groups.js'
+import { createColumnState } from '../columns/column-sizing.js'
 import { EventBus } from './events.js'
 import { ExpansionModel } from '../interaction/expansion.svelte.js'
 import { FocusModel } from '../interaction/focus-model.svelte.js'
@@ -17,6 +18,7 @@ import {
     SNAPSHOT_VERSION,
     type CellValuePurpose,
     type CellValueReader,
+    type ColumnDef,
     type ColumnState,
     type DataGridAnnouncerStrings,
     type DataGridLabels,
@@ -220,6 +222,14 @@ export class GridState<TRow> {
         if (this.#valueGates.length === 0) return undefined
         const column = this.columns.get(columnId)
         return column ? this.#readerFor(column, purpose) : undefined
+    }
+
+    declaredReaderFor(
+        def: ColumnDef<TRow>,
+        purpose: CellValuePurpose
+    ): CellValueReader<TRow> | undefined {
+        if (this.#valueGates.length === 0) return undefined
+        return this.#readerFor(createColumnState(def), purpose)
     }
 
     #readerFor(

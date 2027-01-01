@@ -16,4 +16,11 @@ export {
 } from './row-node.js'
 export { decodeSnapshot, encodeSnapshot, sameSnapshot, ShareTooLongError } from './share-link.js'
 export { normalizeSnapshot } from './snapshot.js'
-export { gateReader, rawRead, readCell, readerToken, type CellRead } from './value-gate.js'
+export {
+    declaredReader,
+    gateReader,
+    rawRead,
+    readCell,
+    readerToken,
+    type CellRead
+} from './value-gate.js'

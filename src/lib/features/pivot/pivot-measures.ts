@@ -1,4 +1,4 @@
-import { gateReader, rawRead, type GridState } from '../../core/grid/index.js'
+import { gateReader, type GridState } from '../../core/grid/index.js'
 import { numericOrNull } from '../../core/utils/index.js'
 import type { ColumnDef, RowNode } from '../../core/types/index.js'
 import { aggregate } from '../grouping/aggregate.js'
@@ -56,7 +56,7 @@ export function crossingMeasures<TRow>(
     const bucketsFor = (rows: TRow[]): Map<string, TRow[]> => {
         let found = buckets.get(rows)
         if (!found) {
-            found = partitionByPath(rows, columns, rawRead)
+            found = partitionByPath(rows, columns, read)
             buckets.set(rows, found)
         }
         return found
@@ -125,7 +125,7 @@ export function crossingMeasures<TRow>(
 
     const shares = measures.some((measure) => measure.showAs)
     const everyRow = shares ? all.map((node) => node.row) : []
-    const everyBucket = shares ? partitionByPath(everyRow, columns, rawRead) : undefined
+    const everyBucket = shares ? partitionByPath(everyRow, columns, read) : undefined
 
     const cached = cacheByKey()
     const wholeOf = (index: number): unknown =>

@@ -1,3 +1,4 @@
+import { flattenColumns } from '../../core/columns/header-groups.js'
 import { type GridState } from '../../core/grid/index.js'
 import {
     type CellValuePurpose,
@@ -30,6 +31,12 @@ export class Policy<TRow> {
         this.#options = options
     }
 
+    #declared = $derived.by(() => flattenColumns(this.#grid.columns.defs))
+
+    #defOf(columnId: string): ColumnDef<TRow> | undefined {
+        return this.#declared.find((def) => def.id === columnId)
+    }
+
     get rules(): PolicyRule<TRow>[] {
         return this.#options.rules
     }
@@ -37,7 +44,7 @@ export class Policy<TRow> {
     get guarded(): string[] {
         const ids = idSet(this.#options.rules.flatMap((rule) => rule.columns))
         return ids.filter((columnId) => {
-            const def = this.#grid.columns.get(columnId)?.def
+            const def = this.#defOf(columnId)
             return def ? !this.#options.except?.(def) : true
         })
     }
@@ -45,7 +52,7 @@ export class Policy<TRow> {
     isGuarded = (columnId: string): boolean => this.guarded.includes(columnId)
 
     #rulesFor(columnId: string, purpose: CellValuePurpose): PolicyRule<TRow>[] {
-        const def = this.#grid.columns.get(columnId)?.def
+        const def = this.#defOf(columnId)
         if (def && this.#options.except?.(def)) return []
 
         return this.#options.rules.filter(
@@ -92,7 +99,7 @@ export class Policy<TRow> {
         if (this.#warned || this.#options.warnOnOpenDoors === false) return
 
         const open = this.guarded.filter((columnId) => {
-            const def = this.#grid.columns.get(columnId)?.def
+            const def = this.#defOf(columnId)
             return def ? def.sortable === true || def.filter !== undefined : false
         })
         if (open.length === 0) return
