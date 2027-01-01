@@ -15,7 +15,8 @@
         filterTypeOf,
         filterUnitScaleOf,
         floatingCellOf,
-        getFiltering
+        getFiltering,
+        VALUES_DRAWN
     } from '../../features/filtering/index.js'
     import type { SetFilterValue } from '../../core/types/index.js'
     import { formatCellText } from '../../core/utils/index.js'
@@ -131,6 +132,16 @@
             : (formatCellText(value, column.def, grid.locale) ?? String(value))
 
     let listOpened = $state(false)
+    let listOpen = $state(false)
+
+    function openList(next: boolean) {
+        if (next && filteringState.distinctFor(column.id).length > VALUES_DRAWN) {
+            setTimeout(() => (filteringState.filterFor = column.id))
+            return
+        }
+        listOpened ||= next
+        listOpen = next
+    }
 
     const setValues = $derived.by(() => {
         const ticked = cell.kind === 'set' ? cell.values : []
@@ -234,7 +245,7 @@
         emptyText={labels.noData}
         aria-label={labels.filterRowValue(column.header)}
         bind:value={setField.current}
-        onOpenChange={(open) => (listOpened ||= open)}
+        bind:open={() => listOpen, openList}
     />
 {:else if cell.kind === 'summary'}
     <span class={slots.filterSummary({ class: theme('filterSummary') })}>{summary}</span>

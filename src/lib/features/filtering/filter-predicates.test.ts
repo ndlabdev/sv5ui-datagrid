@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defaultLabels } from '../../core/interaction/index.js'
 import { buildRowNodes } from '../../core/grid/index.js'
 import type { ColumnDef, ColumnFilter } from '../../core/types/index.js'
-import { DISTINCT_VALUES_CAP, distinctValues } from './distinct-values.js'
+import { distinctValues } from './distinct-values.js'
 import {
     compileColumnFilters,
     describeFilter,
@@ -329,7 +329,7 @@ describe('distinctValues', () => {
         expect(distinctValues(nodes, { id: 'dept' })).toEqual(['Core', null])
     })
 
-    it('caps the number of collected values', () => {
+    it('collects every value, however many there are', () => {
         interface Row {
             n: number
         }
@@ -337,6 +337,6 @@ describe('distinctValues', () => {
             Array.from({ length: 500 }, (_, i) => ({ n: i })),
             (row) => String(row.n)
         )
-        expect(distinctValues(nodes, { id: 'n' })).toHaveLength(DISTINCT_VALUES_CAP)
+        expect(distinctValues(nodes, { id: 'n' })).toHaveLength(500)
     })
 })
