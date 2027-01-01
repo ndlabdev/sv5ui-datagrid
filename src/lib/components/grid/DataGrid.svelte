@@ -86,10 +86,18 @@
         }
     })
 
+    const ownsGrid = untrack(() => !externalGrid)
+    const givenData = $derived(data ?? [])
+    const givenColumns = $derived(columns ?? [])
+
     $effect.pre(() => {
-        if (externalGrid) return
-        grid.data = data ?? []
-        grid.columns.defs = columns ?? []
+        if (!ownsGrid) return
+        grid.data = givenData
+    })
+
+    $effect.pre(() => {
+        if (!ownsGrid) return
+        grid.columns.defs = givenColumns
     })
 </script>
 

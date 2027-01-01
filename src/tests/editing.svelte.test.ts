@@ -277,6 +277,32 @@ describe('cell editing', () => {
     })
 })
 
+describe('props that change after an edit', () => {
+    it('keeps a committed edit when only the columns change', async () => {
+        const props = {
+            data: makeData(3),
+            columns: [{ id: 'name', header: 'Name', editable: true }] as ColumnDef<Person>[],
+            getRowId: (person: Person) => String(person.id),
+            editing: true as const
+        }
+        const screen = await render(TypedDataGrid, props)
+        const cell = () => screen.container.querySelector<HTMLElement>('[data-dg-cell="0:0"]')!
+        await expect.poll(() => cell()).not.toBeNull()
+
+        cell().focus()
+        await userEvent.keyboard('{F2}')
+        await userEvent.keyboard('edited{Enter}')
+        await expect.poll(() => cell().textContent?.trim()).toBe('edited')
+
+        await screen.rerender({ columns: [{ id: 'name', header: 'Full name', editable: true }] })
+        await expect.element(screen.getByText('Full name')).toBeVisible()
+        expect(cell().textContent?.trim()).toBe('edited')
+
+        await screen.rerender({ data: makeData(3) })
+        await expect.poll(() => cell().textContent?.trim()).toBe('Alice')
+    })
+})
+
 describe('undo / redo', () => {
     it('reverses and replays a committed edit with Ctrl+Z / Ctrl+Shift+Z', async () => {
         const grid = makeGrid()
