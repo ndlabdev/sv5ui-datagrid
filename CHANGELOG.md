@@ -7,6 +7,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Editing.** A paste, a fill, a replace all and an undo write the data once
+  instead of once per row. Pasting 1,000 rows into 100,000 went from 25.7 s to
+  26 ms, and undoing it from 25.5 s to 29 ms, measured in Node. (#60)
+
+- **Drawing.** Moving the focus, selecting a row and resizing a column redraw
+  what they change, not the page. (#78)
+
+- **Editing.** A committed edit redraws the row it wrote, not the page. (#79)
+
+- **Sorting.** Pinning, hiding or folding a column no longer sorts the rows
+  again, and folding a rail group keeps a sort by a column inside it. (#81)
+
+- **State.** `getState()` writes the empty parts too: no sort, no filter, no
+  format rule, no share, the standard density. Restoring a state, a saved view or
+  a link can now turn those off, and a reader who cleared an `initial` sort no
+  longer gets it back on the next load. A part that is absent is still left
+  alone, so a state saved by an older version behaves as before. (#64)
+
+### Fixed
+
+- **Import.** Leaving a review no longer deletes rows of the grid. A staged row was
+  taken out by its id, so a file that repeated an id the grid held took the
+  original row with it, on cancel and on commit alike. Staged rows whose id is
+  missing, repeated or taken now carry a stand-in id during the review, so every
+  row can be told apart, and `onCommit` still gets the ids the file wrote. (#56)
+
+- **Keyboard.** With focus on a pinned row, F2, Enter, typing, paste, Space,
+  Shift+arrow and Alt+arrow acted on the body row of the same number, and paste
+  on a header group wrote into the body. A pinned row draws no editor and takes
+  no part in the selection, so there these keys now do nothing. (#57)
+
+- **Editing.** Pasted text keeps the type of the column. `false` lands in a
+  boolean column as `false`, `1,200` in a number column as `1200`, and a day in a
+  column of `Date`s or timestamps as one. All three were written as text. A date
+  column with its own `parse` or `schema` still gets the text. (#58)
+
+- **Editing.** A cell copied from a spreadsheet with a line break in it stays one
+  cell. It became two rows, and everything below it landed one row too low. (#58)
+
+- **Editing.** A commit that waits for an async validator is written once however
+  many times Enter is pressed, is dropped by Escape, and no longer closes an
+  editor opened on another cell meanwhile. Row editing had the same three
+  faults. (#59)
+
+- **Filtering.** The set filter offers every value of the column. It stopped at
+  the first 200 without saying so, and its search looked only through those. The
+  panel draws the list as it is scrolled, and in the filter row a column with
+  more than 200 values opens that panel. (#61)
+
+- **Grouping.** A group footer reads through `policy()` like the group header and
+  the grand total do. It showed the real total of a masked column. (#62)
+
+- **Server row model.** `fetchAll()` rejects when a batch fails. It resolved with
+  the rows it had, so an export looked complete and was not. Every batch now asks
+  with the sort and the filter the export started with, and turning the page
+  meanwhile no longer cuts it short. (#63)
+
+- **Filtering.** A date filter that uses "not equal" survives `setState`,
+  `persistState` and a saved view. It was dropped on the way back. (#65)
+
+- **`<DataGrid>`.** New `columns` leave the rows alone. They also assigned `data`
+  again, which threw away every edit committed since. (#66)
+
+- **Pagination.** A page set by the app stays while a cell on another page has
+  focus. (#80)
+
+- **Import.** A workbook whose sheets were reordered gives the sheet that was
+  asked for. (#83)
+
+- **Import.** An empty row in a workbook no longer takes the row below with it.
+  A malformed worksheet is read in one pass, and one with more columns than a
+  spreadsheet has, or more than 4,000,000 cells, is refused. (#98)
+
+- **Conditional formatting.** A rule restored from a snapshot or a share link
+  styles the text, the colours and the borders of a cell, and drops any other
+  declaration or class. A class the app uses in a rule of its own is kept. (#96)
+
+- **Share links.** A link longer than the grid writes, or that unpacks to more
+  than a state can hold, is not read. (#97)
+
+- **Pivot with `policy()`.** The headers and ids of the columns a pivot crosses
+  by are masked like the cells. (#99)
+
+- **CSV.** A cell that starts with a full-width `=`, `+`, `-` or `@`, or with a
+  line feed, is neutralized too. (#100)
+
 ## [2.1.1] - 2026-12-18
 
 ### Changed
