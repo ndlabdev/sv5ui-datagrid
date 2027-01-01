@@ -178,11 +178,10 @@ export class GridState<TRow> {
     }
 
     getState(): GridSnapshot {
-        const snapshot: GridSnapshot = { version: SNAPSHOT_VERSION }
+        const snapshot: GridSnapshot = { version: SNAPSHOT_VERSION, density: this.density }
 
         const columns = buildColumnSnapshot(this.columns)
         if (columns) snapshot.columns = columns
-        if (this.density !== 'standard') snapshot.density = this.density
 
         const features: Record<string, unknown> = {}
         for (const feature of this.features) {

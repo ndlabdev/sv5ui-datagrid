@@ -20,8 +20,27 @@ export function canonicalJson(snapshot: GridSnapshot): string {
     return JSON.stringify(canonical(snapshot))
 }
 
+function isEmptySlice(value: unknown): boolean {
+    if (value === undefined || value === '') return true
+    return typeof value === 'object' && value !== null && Object.keys(value).length === 0
+}
+
+function withoutEmpty(value: unknown): unknown {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+    const entries = Object.entries(value as Record<string, unknown>)
+        .map(([key, item]) => [key, withoutEmpty(item)] as const)
+        .filter(([, item]) => !isEmptySlice(item))
+    return Object.fromEntries(entries)
+}
+
+function meaningOf(snapshot: GridSnapshot): string {
+    const { density, ...rest } = snapshot
+    const written = density === 'standard' ? rest : { ...rest, density }
+    return JSON.stringify(withoutEmpty(canonical(written)))
+}
+
 export function sameSnapshot(a: GridSnapshot, b: GridSnapshot): boolean {
-    return canonicalJson(a) === canonicalJson(b)
+    return meaningOf(a) === meaningOf(b)
 }
 
 function isSnapshot(value: unknown): value is GridSnapshot {

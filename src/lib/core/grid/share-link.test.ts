@@ -35,6 +35,20 @@ describe('canonicalJson', () => {
         expect(canonicalJson(one)).toBe(canonicalJson({ version: 1 }))
     })
 
+    it('reads a state with empty slices as one saved without them', () => {
+        const before = { version: 1, features: { grouping: { by: ['team'] } } } as GridSnapshot
+        const now = {
+            version: 1,
+            density: 'standard',
+            features: {
+                sorting: [],
+                filtering: { quick: '', columns: {} },
+                grouping: { by: ['team'] }
+            }
+        } as GridSnapshot
+        expect(sameSnapshot(before, now)).toBe(true)
+    })
+
     it('sees a difference nested inside a feature slice', () => {
         expect(sameSnapshot(base, { ...base, features: { grouping: { by: ['country'] } } })).toBe(
             false

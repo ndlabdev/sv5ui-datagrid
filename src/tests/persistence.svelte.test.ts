@@ -111,10 +111,11 @@ describe('snapshot round-trip', () => {
         expect(target.nodes[0].row.id).toBe(8)
     })
 
-    it('omits untouched sections so the snapshot stays small', () => {
+    it('writes the empty sections too, so applying it can clear them', () => {
         expect(makeGrid().getState()).toEqual({
             version: SNAPSHOT_VERSION,
-            features: { pagination: 5 }
+            density: 'standard',
+            features: { sorting: [], filtering: { quick: '', columns: {} }, pagination: 5 }
         })
     })
 })

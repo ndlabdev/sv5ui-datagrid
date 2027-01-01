@@ -111,8 +111,7 @@ export class ShowValuesAs<TRow> {
         })
     }
 
-    serialize = (): Record<string, ShowAs> | undefined =>
-        Object.keys(this.shown).length === 0 ? undefined : this.shown
+    serialize = (): Record<string, ShowAs> => this.shown
 
     hydrate = (slice: unknown): void => {
         const next = readShown(slice)

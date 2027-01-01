@@ -108,13 +108,12 @@ export function sorting<TRow>(options: SortingOptions = {}): GridFeature<TRow> {
             return { toggleSort: state.toggleSort, setSort: state.setSort }
         },
         keybindings: createKeybindings<TRow>(),
-        serialize: (grid) => {
-            const sort = getSorting(grid)?.sort ?? []
-            return sort.length > 0 ? sort : undefined
-        },
+        serialize: (grid) => getSorting(grid)?.sort,
         hydrate: (slice, grid) => {
+            const state = getSorting(grid)
             const sort = sanitizeSortState(slice)
-            if (sort !== null) getSorting(grid)?.setSort(sort)
+            if (!state || sort === null) return
+            if (sort.length > 0 || state.sort.length > 0) state.setSort(sort)
         },
         pipelineStage: {
             order: PIPELINE_ORDER.sort,

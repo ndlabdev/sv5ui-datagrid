@@ -14,6 +14,10 @@ export interface FilteringOptions {
     floatingRow?: boolean
 }
 
+function isActive(model: FilterModel): boolean {
+    return model.quick !== '' || Object.keys(model.columns).length > 0
+}
+
 export class Filtering<TRow> {
     quick = $state('')
     columnFilters = $state.raw<Record<string, ColumnFilterEntry>>({})
@@ -93,15 +97,12 @@ export function filtering<TRow>(options: FilteringOptions = {}): GridFeature<TRo
                 applyFilterModel: state.applyFilterModel
             }
         },
-        serialize: (grid) => {
-            const model = getFiltering(grid)?.model
-            if (!model) return undefined
-            const active = model.quick !== '' || Object.keys(model.columns).length > 0
-            return active ? model : undefined
-        },
+        serialize: (grid) => getFiltering(grid)?.model,
         hydrate: (slice, grid) => {
+            const state = getFiltering(grid)
             const model = sanitizeFilterModel(slice)
-            if (model !== null) getFiltering(grid)?.applyFilterModel(model)
+            if (!state || model === null) return
+            if (isActive(model) || isActive(state.model)) state.applyFilterModel(model)
         },
         pipelineStage: {
             order: PIPELINE_ORDER.filter,
