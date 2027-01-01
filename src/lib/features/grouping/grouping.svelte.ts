@@ -161,7 +161,7 @@ export class Grouping<TRow> {
         const result = buildGroupNodes(nodes, {
             read: gateReader(this.#grid, 'render'),
             by: this.by,
-            columns: this.#grid.columns.all.map((column) => column.def),
+            columns: this.#grid.columns.leafDefs,
             aggregations: this.aggregations,
             isExpanded: (groupId) => {
                 if (this.#grid.expansion.isExpanded(groupId)) return true
@@ -192,7 +192,7 @@ export class Grouping<TRow> {
 
         return buildGrandTotalNode(leaves, {
             read: gateReader(this.#grid, 'render'),
-            columns: this.#grid.columns.all.map((column) => column.def),
+            columns: this.#grid.columns.leafDefs,
             aggregations: this.aggregations,
             labelColumnId,
             grandTotalLabel: this.grandTotalLabel

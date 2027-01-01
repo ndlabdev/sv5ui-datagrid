@@ -120,12 +120,7 @@ export function sorting<TRow>(options: SortingOptions = {}): GridFeature<TRow> {
             transform: (nodes, grid) => {
                 const state = getSorting(grid)
                 if (!state || grid.rowModel === 'server') return nodes
-                return sortNodes(
-                    nodes,
-                    grid.columns.all.map((column) => column.def),
-                    state.sort,
-                    state.nulls
-                )
+                return sortNodes(nodes, grid.columns.leafDefs, state.sort, state.nulls)
             }
         }
     }

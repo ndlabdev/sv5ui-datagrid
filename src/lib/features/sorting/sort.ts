@@ -20,12 +20,28 @@ function keyKindOf(keys: unknown[]): KeyKind {
     return kind ?? 'mixed'
 }
 
+function textRanks(keys: string[]): Uint32Array {
+    const distinct = [...new Set(keys)].sort(collator.compare)
+    const rankOf = new Map<string, number>()
+    let rank = 0
+    for (let i = 0; i < distinct.length; i++) {
+        if (i > 0 && collator.compare(distinct[i - 1], distinct[i]) !== 0) rank++
+        rankOf.set(distinct[i], rank)
+    }
+
+    const ranks = new Uint32Array(keys.length)
+    for (let i = 0; i < keys.length; i++) ranks[i] = rankOf.get(keys[i])!
+    return ranks
+}
+
 function keyComparator(keys: unknown[], nullSign: number): IndexComparator {
     switch (keyKindOf(keys)) {
         case 'number':
             return (a, b) => (keys[a] as number) - (keys[b] as number)
-        case 'string':
-            return (a, b) => collator.compare(keys[a] as string, keys[b] as string)
+        case 'string': {
+            const ranks = textRanks(keys as string[])
+            return (a, b) => ranks[a] - ranks[b]
+        }
         default:
             return (a, b) => compareValues(keys[a], keys[b], nullSign)
     }

@@ -117,4 +117,22 @@ describe('sortNodes', () => {
         const sorted = sortNodes(tied, columns, [{ columnId: 'age', direction: 'asc' }])
         expect(names(sorted)).toEqual(['Zoe', 'Amy', 'Kim'])
     })
+
+    it('keeps the original order between texts the collator calls equal', () => {
+        const same = buildRowNodes<Person>(
+            [
+                { name: 'item 02', age: 1 },
+                { name: 'item 10', age: 2 },
+                { name: 'item 2', age: 3 },
+                { name: 'item 02', age: 4 },
+                { name: 'item 1', age: 5 }
+            ],
+            (person) => String(person.age)
+        )
+        const ages = (direction: 'asc' | 'desc') =>
+            sortNodes(same, columns, [{ columnId: 'name', direction }]).map((node) => node.row.age)
+
+        expect(ages('asc')).toEqual([5, 1, 3, 4, 2])
+        expect(ages('desc')).toEqual([2, 1, 3, 4, 5])
+    })
 })
