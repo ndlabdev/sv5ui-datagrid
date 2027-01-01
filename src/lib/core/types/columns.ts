@@ -54,7 +54,12 @@ export interface ColumnTypeOptions<TRow> {
      */
     wholePercent?: boolean
 
-    /** `date`, `datetime` - passed straight to `Intl.DateTimeFormat`. */
+    /**
+     * `date`, `datetime` - passed straight to `Intl.DateTimeFormat`. Naming a
+     * part, such as `year` or `hour`, draws the parts named and nothing else;
+     * otherwise the date is `dateStyle: 'medium'`, and the time of a
+     * `datetime` is `timeStyle: 'short'`.
+     */
     dateFormat?: Intl.DateTimeFormatOptions
 
     /** `badge` - value to colour, so statuses read at a glance. */

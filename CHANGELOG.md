@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   panel draws the list as it is scrolled, and in the filter row a column with
   more than 200 values opens that panel. (#61)
 
+- **Date columns.** A `dateFormat` that names its own parts, such as `year`,
+  `month` or `hour`, draws those parts. It threw while the cell was drawn, which
+  took the page down. (#107)
+
 - **Grouping.** A group footer reads through `policy()` like the group header and
   the grand total do. It showed the real total of a masked column. (#62)
 

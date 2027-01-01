@@ -96,6 +96,55 @@ describe('formatting', () => {
         expect(formatDate(value, options, true)).toBe('Mar 14, 2026, 10:30 AM')
     })
 
+    describe('a dateFormat that names its own parts', () => {
+        const value = new Date('2026-03-14T10:30:05Z')
+        const dated = (dateFormat: Intl.DateTimeFormatOptions, withTime = false) =>
+            formatDate(
+                value,
+                { locale: 'en-US', dateFormat: { timeZone: 'UTC', ...dateFormat } },
+                withTime
+            )
+
+        it('draws those parts and no others', () => {
+            const day = { year: 'numeric', month: 'short', day: 'numeric' } as const
+            expect(dated(day)).toBe('Mar 14, 2026')
+            expect(dated(day, true)).toBe('Mar 14, 2026')
+            expect(dated({ month: 'long', year: 'numeric' })).toBe('March 2026')
+            expect(dated({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, true)).toBe(
+                '10:30'
+            )
+        })
+
+        it.each<Intl.DateTimeFormatOptions>([
+            { weekday: 'short' },
+            { era: 'short' },
+            { year: 'numeric' },
+            { month: 'short' },
+            { day: 'numeric' },
+            { dayPeriod: 'short' },
+            { hour: 'numeric' },
+            { minute: 'numeric' },
+            { second: 'numeric' },
+            { fractionalSecondDigits: 3 },
+            { timeZoneName: 'short' }
+        ])('takes %o on its own', (part) => {
+            const expected = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...part })
+            expect(dated(part)).toBe(expected.format(value))
+            expect(dated(part, true)).toBe(expected.format(value))
+        })
+
+        it('keeps the default style for an option that is not a part', () => {
+            expect(dated({ hour12: false }, true)).toBe('Mar 14, 2026, 10:30')
+            expect(dated({ year: undefined })).toBe('Mar 14, 2026')
+        })
+
+        it('keeps a style the column asks for', () => {
+            expect(dated({ dateStyle: 'long' })).toBe('March 14, 2026')
+            expect(dated({ dateStyle: 'short' }, true)).toBe('3/14/26, 10:30 AM')
+            expect(dated({ timeStyle: 'short' })).toBe('Mar 14, 2026, 10:30 AM')
+        })
+    })
+
     it('returns an empty string rather than NaN or Invalid Date', () => {
         expect(formatNumber('abc')).toBe('')
         expect(formatCurrency(null)).toBe('')
