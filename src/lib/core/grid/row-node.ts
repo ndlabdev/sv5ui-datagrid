@@ -61,6 +61,22 @@ export function markSyntheticRow<TRow>(row: TRow): TRow {
     return { ...(row as object), [SYNTHETIC_KEY]: true } as TRow
 }
 
+const HELD_ID = Symbol('sv5ui-datagrid row id')
+
+export function heldIdOf(row: unknown): string | undefined {
+    return (row as { [HELD_ID]?: string } | null | undefined)?.[HELD_ID]
+}
+
+export function withHeldId<TRow>(row: TRow, id: string): TRow {
+    return { ...row, [HELD_ID]: id }
+}
+
+export function withoutHeldId<TRow>(row: TRow): TRow {
+    const copy = { ...row } as TRow & { [HELD_ID]?: string }
+    delete copy[HELD_ID]
+    return copy
+}
+
 /**
  * A node carrying real values from the data, which is what a feature reading
  * cells means by "a row". A full-width row is excluded even when its row is

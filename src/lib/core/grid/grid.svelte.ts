@@ -9,7 +9,7 @@ import { EventBus } from './events.js'
 import { ExpansionModel } from '../interaction/expansion.svelte.js'
 import { FocusModel } from '../interaction/focus-model.svelte.js'
 import { composePipeline, PIPELINE_ORDER, type Pipeline } from './pipeline.svelte.js'
-import { buildRowNodes, isDataRow, nodesById } from './row-node.js'
+import { buildRowNodes, heldIdOf, isDataRow, nodesById } from './row-node.js'
 import { buildColumnSnapshot, isDensity, resolveColumnSnapshot } from './snapshot.js'
 import type { ClassNameValue } from 'tailwind-merge'
 import { composeReaders, readCell } from './value-gate.js'
@@ -99,7 +99,7 @@ export class GridState<TRow> {
 
     constructor(options: DataGridOptions<TRow>) {
         this.data = options.data ?? []
-        this.getRowId = options.getRowId
+        this.getRowId = (row) => heldIdOf(row) ?? options.getRowId(row)
         this.rowClass = options.rowClass
         this.configuredDensity = options.density
         this.rowModel = options.rowModel ?? 'client'

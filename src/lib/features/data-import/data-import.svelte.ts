@@ -1,4 +1,4 @@
-import { type GridState } from '../../core/grid/index.js'
+import { type GridState, heldIdOf, withHeldId, withoutHeldId } from '../../core/grid/index.js'
 import {
     type CellDecoration,
     type ColumnDef,
@@ -8,7 +8,7 @@ import {
 import { slotClass } from '../../core/theme/index.js'
 import { looksLikeHeader, parseDelimited } from './delimited.js'
 import { type DuplicateOptions, duplicateProblems, existingKeys, noKeys } from './duplicates.js'
-import { emptyIds, idsOf } from './ids.js'
+import { emptyIds, idsOf, idsForStaged } from './ids.js'
 import { type ColumnMapping, guessMapping, rememberMapping, type SourceValue } from './mapping.js'
 import {
     problemRows,
@@ -318,10 +318,13 @@ export class DataImport<TRow> {
                     this.#options.messageFor?.(kind, column) ?? this.#defaultMessage(kind, column)
             })
 
-            this.staged = rows
-            this.problems = [...problems, ...this.#duplicates(rows)]
-            this.#stagedIds = idsOf(rows, (row) => this.#grid.getRowId(row))
-            this.#grid.data = [...this.#grid.data, ...rows]
+            const ids = idsForStaged(rows, this.#grid.data, this.#grid.getRowId)
+            const staged = rows.map((row, index) => withHeldId(row, ids[index]!))
+
+            this.staged = staged
+            this.problems = [...problems, ...this.#duplicates(staged)]
+            this.#stagedIds = idsOf(ids)
+            this.#grid.data = [...this.#grid.data, ...staged]
             this.#staging = true
             this.step = 'review'
             this.#remember()
@@ -347,9 +350,7 @@ export class DataImport<TRow> {
             dedupe.against === 'file'
                 ? noKeys()
                 : existingKeys(
-                      this.#grid.data.filter(
-                          (row) => !this.#stagedIds.has(this.#grid.getRowId(row))
-                      ),
+                      this.#grid.data.filter((row) => heldIdOf(row) === undefined),
                       dedupe.columns
                   )
 
@@ -381,7 +382,7 @@ export class DataImport<TRow> {
         this.error = null
         try {
             this.#restore()
-            await this.#options.onCommit(chosen)
+            await this.#options.onCommit(chosen.map(withoutHeldId))
             this.cancel()
         } catch (cause) {
             this.error = cause instanceof Error ? cause.message : String(cause)
@@ -393,8 +394,7 @@ export class DataImport<TRow> {
     #restore(): void {
         if (!this.#staging) return
 
-        const staged = this.#stagedIds
-        this.#grid.data = this.#grid.data.filter((row) => !staged.has(this.#grid.getRowId(row)))
+        this.#grid.data = this.#grid.data.filter((row) => heldIdOf(row) === undefined)
         this.#staging = false
         this.#stagedIds = emptyIds()
     }

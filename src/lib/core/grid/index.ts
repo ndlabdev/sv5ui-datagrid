@@ -3,13 +3,16 @@ export { createDataGrid, type GridState, type GridStatus } from './grid.svelte.j
 export { PIPELINE_ORDER } from './pipeline.svelte.js'
 export {
     buildRowNodes,
+    heldIdOf,
     isDataRow,
     isLoadingRow,
     isSyntheticRow,
     LOADING_KEY,
     markSyntheticRow,
     nodeIndexById,
-    nodesById
+    nodesById,
+    withHeldId,
+    withoutHeldId
 } from './row-node.js'
 export { decodeSnapshot, encodeSnapshot, sameSnapshot, ShareTooLongError } from './share-link.js'
 export { normalizeSnapshot } from './snapshot.js'
