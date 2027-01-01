@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { coerce, parseBoolean, parseDate, parseNumber } from './coerce.js'
+import { parseDate, parseNumber } from '../../core/utils/index.js'
+import { coerce, parseBoolean } from './coerce.js'
 
 describe('reading a number a spreadsheet wrote', () => {
     it.each([

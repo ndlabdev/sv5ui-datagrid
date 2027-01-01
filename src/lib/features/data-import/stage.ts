@@ -1,5 +1,6 @@
 import { type ColumnDef } from '../../core/types/index.js'
-import { coerce, type DecimalMark, kindOfColumn } from './coerce.js'
+import type { DecimalMark } from '../../core/utils/index.js'
+import { coerce, kindOfColumn } from './coerce.js'
 import type { ColumnMapping, SourceValue } from './mapping.js'
 
 export type ProblemKind = 'number' | 'date' | 'boolean' | 'invalid' | 'duplicate' | 'existing'

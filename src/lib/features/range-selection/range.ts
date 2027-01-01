@@ -1,3 +1,4 @@
+import { splitClipboardText } from '../../core/utils/index.js'
 import type { CellPosition } from '../../core/interaction/index.js'
 
 /**
@@ -98,7 +99,5 @@ export function pasteTargets(
 }
 
 export function parseTsv(text: string): string[][] {
-    const normalised = text.replace(/\r\n/g, '\n').replace(/\n+$/, '')
-    if (normalised === '') return []
-    return normalised.split('\n').map((line) => line.split('\t'))
+    return splitClipboardText(text.replace(/\r\n/g, '\n').replace(/\n+$/, ''))
 }

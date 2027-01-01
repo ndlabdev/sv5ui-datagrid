@@ -382,7 +382,7 @@ export class RangeSelection<TRow> {
 
         const edits = this.buildPasteEdits(parseTsv(text))
         if (edits.length === 0) return false
-        return applyEdits(edits)
+        return applyEdits(getEditing(this.#grid)?.asHeld(edits) ?? edits)
     }
 
     pasteFromClipboard = async (): Promise<boolean> => {
