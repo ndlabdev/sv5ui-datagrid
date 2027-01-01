@@ -149,23 +149,33 @@ function placeOf(reference: string | undefined, next: number): number {
     return at
 }
 
-function readRow(body: string, strings: string[], dateStyles: Set<number>): SheetCell['value'][] {
+interface SheetRow {
+    cells: SheetCell['value'][]
+    width: number
+}
+
+function readRow(body: string, strings: string[], dateStyles: Set<number>): SheetRow {
     const cells: SheetCell['value'][] = []
+    let width = 0
 
     for (const cell of elementsOf(body, 'c')) {
-        const at = placeOf(attributeOf(cell.attributes, 'r'), cells.length)
+        const at = placeOf(attributeOf(cell.attributes, 'r'), width)
         const style = attributeOf(cell.attributes, 's')
-
-        while (cells.length < at) cells.push(null)
-        cells[at] = cellValue(cell.body ?? '', {
+        const value = cellValue(cell.body ?? '', {
             type: attributeOf(cell.attributes, 't'),
             style: style === undefined ? undefined : Number(style),
             strings,
             dateStyles
         })
+
+        width = Math.max(width, at + 1)
+        if (value === null && at >= cells.length) continue
+
+        while (cells.length < at) cells.push(null)
+        cells[at] = value
     }
 
-    return cells
+    return { cells, width }
 }
 
 interface SheetLimits {
@@ -210,19 +220,32 @@ export function readSheet(
 
     const maxCells = limits.maxCells ?? DEFAULT_SHEET_MAX_CELLS
 
-    const rows: SheetCell['value'][][] = []
+    const rows: SheetRow[] = []
     let cells = 0
+    let widest = 0
+
+    const count = (more: number) => {
+        cells += more
+        refuseTooMany({ rows: rows.length, cells, maxRows, maxCells })
+    }
 
     for (const { body } of elementsOf(xml, 'row')) {
         const row = readRow(body ?? '', strings, dateStyles)
         rows.push(row)
-        cells += row.length
-
-        refuseTooMany({ rows: rows.length, cells, maxRows, maxCells })
+        widest = Math.max(widest, row.cells.length)
+        count(row.cells.length)
     }
 
-    while (rows.length > 0 && rows[rows.length - 1]!.every((cell) => cell === null)) rows.pop()
-    return rows
+    while (rows.length > 0 && rows[rows.length - 1]!.cells.every((cell) => cell === null)) {
+        rows.pop()
+    }
+
+    for (const row of rows) {
+        const length = Math.min(row.width, widest)
+        count(Math.max(0, length - row.cells.length))
+        while (row.cells.length < length) row.cells.push(null)
+    }
+    return rows.map((row) => row.cells)
 }
 
 export function sheetNames(workbookXml: string | undefined): string[] {

@@ -81,6 +81,22 @@ describe('a worksheet that is not well formed', () => {
         expect(() => readSheet(far('XFE1'), [])).toThrow(/past the last column/)
     })
 
+    it('does not count cells that only carry a style out to the last column', () => {
+        const styled = '<row><c r="A1"><v>1</v></c><c r="XFD1" s="1"/></row>'
+        const rows = readSheet(styled.repeat(300), [])
+
+        expect(rows).toHaveLength(300)
+        expect(rows.every((row) => row.length === 1)).toBe(true)
+    })
+
+    it('counts the gaps left when one row reaches the last column', () => {
+        const styled = '<row><c r="A1"><v>1</v></c><c r="XFD1" s="1"/></row>'
+        const wide = '<row><c r="XFD1"><v>1</v></c></row>'
+        expect(() => readSheet(styled.repeat(3) + wide, [], { maxCells: 40_000 })).toThrow(
+            /more than 40,000 cells/
+        )
+    })
+
     it('counts the gaps it fills against what it reads at once', () => {
         const wide = '<row><c r="XFD1"><v>1</v></c></row>'.repeat(3)
         expect(() => readSheet(wide, [], { maxCells: 40_000 })).toThrow(/more than 40,000 cells/)
