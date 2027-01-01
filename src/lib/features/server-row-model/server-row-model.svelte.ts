@@ -117,22 +117,30 @@ export class ServerRowModel<TRow> {
     }
 
     async #fetch(request: GetRowsRequest, generation: number) {
-        this.#inFlight += 1
-        this.loading = true
         try {
-            const result = await this.#source.getRows(request)
+            const result = await this.#ask(request, generation)
             if (generation !== this.#generation) return null
 
             const pivot = getPivot(this.#grid)
             if (pivot && result.pivotColumns) pivot.setServerColumns(result.pivotColumns)
 
             return result
+        } catch {
+            return null
+        }
+    }
+
+    async #ask(request: GetRowsRequest, generation: number) {
+        this.#inFlight += 1
+        this.loading = true
+        try {
+            return await this.#source.getRows(request)
         } catch (error) {
             if (generation === this.#generation) {
                 this.error = error instanceof Error ? error.message : String(error)
                 this.#options.onError?.(error, request)
             }
-            return null
+            throw error
         } finally {
             this.#inFlight -= 1
             if (this.#inFlight === 0) {
@@ -236,14 +244,14 @@ export class ServerRowModel<TRow> {
         const { onProgress } = options
         const pageSize = Math.max(1, options.batchSize ?? DEFAULT_FETCH_ALL_BATCH)
         const generation = this.#generation
+        const wanted = this.#request(0, pageSize)
         const all: TRow[] = []
 
         for (;;) {
-            const result = await this.#fetch(
-                this.#request(all.length, all.length + pageSize),
+            const result = await this.#ask(
+                { ...wanted, startRow: all.length, endRow: all.length + pageSize },
                 generation
             )
-            if (!result) break
 
             for (const row of result.rows) all.push(row)
             const total = result.rowCount ?? this.rowCount
