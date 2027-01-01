@@ -9,7 +9,7 @@ import type {
     PresenceFilterOp,
     RowNode
 } from '../../core/types/index.js'
-import { getCellValue, isBlank, localDay, MS_PER_DAY } from '../../core/utils/index.js'
+import { getCellValue, isBlank, toEpochDay } from '../../core/utils/index.js'
 import { setKeyOf } from './distinct-values.js'
 import { normalizeFilterEntry } from './filter-model.js'
 
@@ -99,20 +99,6 @@ function numberPredicate(
     if (!compare) return PASSES
     if (filter.op === 'neq') return (value) => isBlank(value) || compare(Number(value), target)
     return (value) => !isBlank(value) && compare(Number(value), target)
-}
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
-
-function toEpochDay(value: unknown): number {
-    if (isBlank(value)) return Number.NaN
-    if (value instanceof Date) return localDay(value)
-    if (typeof value === 'number') return localDay(new Date(value))
-
-    const text = String(value).trim()
-    if (DATE_ONLY.test(text)) return Date.parse(text) / MS_PER_DAY
-
-    const parsed = new Date(text)
-    return Number.isNaN(parsed.getTime()) ? Number.NaN : localDay(parsed)
 }
 
 function datePredicate(

@@ -6,6 +6,7 @@
         Select,
         useClickOutside,
         useEscapeKeydown,
+        useEventListener,
         useFocusTrap
     } from 'sv5ui'
     import type { FilterJoin, SetFilterValue } from '../../core/types/index.js'
@@ -131,16 +132,9 @@
         anchor()
     })
 
-    $effect(() => {
-        if (!open) return
-        const reanchor = () => anchor()
-        window.addEventListener('scroll', reanchor, true)
-        window.addEventListener('resize', reanchor)
-        return () => {
-            window.removeEventListener('scroll', reanchor, true)
-            window.removeEventListener('resize', reanchor)
-        }
-    })
+    const openWindow = () => (open ? window : null)
+    useEventListener(openWindow, 'scroll', anchor, true)
+    useEventListener(openWindow, 'resize', anchor)
 
     function toggleOpen() {
         filteringState.filterFor = open ? null : column.id

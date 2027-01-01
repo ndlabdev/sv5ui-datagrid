@@ -1,5 +1,5 @@
 export { isBlank } from '../../core/utils/index.js'
-import { isBlank, localDay, MS_PER_DAY } from '../../core/utils/index.js'
+import { isBlank, toEpochDay } from '../../core/utils/index.js'
 type StoreKind = 'number' | 'date' | 'boolean' | 'string'
 
 export interface ColumnStore {
@@ -23,20 +23,6 @@ export interface RowStore {
 }
 
 export const BOOLEAN_BLANK = 2
-
-export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
-
-export function toEpochDay(value: unknown): number {
-    if (isBlank(value)) return Number.NaN
-    if (value instanceof Date) return Number.isNaN(value.getTime()) ? Number.NaN : localDay(value)
-    if (typeof value === 'number') return localDay(new Date(value))
-
-    const text = String(value).trim()
-    if (DATE_ONLY.test(text)) return Date.parse(text) / MS_PER_DAY
-
-    const parsed = new Date(text)
-    return Number.isNaN(parsed.getTime()) ? Number.NaN : localDay(parsed)
-}
 
 function kindOfValues(read: (index: number) => unknown, rowCount: number): StoreKind {
     for (let index = 0; index < rowCount; index++) {

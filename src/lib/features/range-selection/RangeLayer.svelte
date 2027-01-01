@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { useEventListener } from 'sv5ui'
     import { getGridContext, getGridElement } from '../../components/internal/context.js'
     import { getRangeSelection } from './range-selection.svelte.js'
 
@@ -128,16 +129,12 @@
         if (!root) return
 
         root.setAttribute('data-dg-range-layer', '')
-        root.addEventListener('pointerdown', onPointerDown)
-        root.addEventListener('pointermove', onPointerMove)
-        root.addEventListener('keydown', onKeydownCapture, true)
-        return () => {
-            root.removeAttribute('data-dg-range-layer')
-            root.removeEventListener('pointerdown', onPointerDown)
-            root.removeEventListener('pointermove', onPointerMove)
-            root.removeEventListener('keydown', onKeydownCapture, true)
-        }
+        return () => root.removeAttribute('data-dg-range-layer')
     })
+
+    useEventListener(element, 'pointerdown', onPointerDown)
+    useEventListener(element, 'pointermove', onPointerMove)
+    useEventListener(element, 'keydown', onKeydownCapture, true)
 
     $effect(() => {
         const root = element()

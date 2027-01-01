@@ -33,8 +33,6 @@ export function agreedLook<TRow>(looks: Partial<ColumnDef<TRow>>[]): Partial<Col
     }
 }
 
-export const isPivotTotalColumn = (columnId: string): boolean => columnId.startsWith(TOTAL)
-
 export function isCrossingBody(columnId: string): boolean {
     if (!columnId.startsWith(CROSSING)) return false
 

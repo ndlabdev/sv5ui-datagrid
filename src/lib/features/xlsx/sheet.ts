@@ -1,5 +1,5 @@
 import { conditionalFormatXml, type XlsxCfRule } from './conditional-format.js'
-import { isBlank } from '../../core/utils/index.js'
+import { dayOf, isBlank, timeOf } from '../../core/utils/index.js'
 
 export interface XlsxFormula {
     formula: string
@@ -79,14 +79,9 @@ export function toSerialDate(date: Date): number {
     return utc / 86_400_000 + 25569
 }
 
-const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
-
 function isoLocal(date: Date): string {
-    const day = `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
     const hasTime = date.getHours() + date.getMinutes() + date.getSeconds() > 0
-    return hasTime
-        ? `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-        : day
+    return hasTime ? `${dayOf(date)} ${timeOf(date)}` : dayOf(date)
 }
 
 function isFormulaCell(value: CellValue): value is XlsxFormula {

@@ -1,3 +1,4 @@
+import { downloadBlob } from '../../core/utils/index.js'
 import { gateReader, type GridState, isDataRow } from '../../core/grid/index.js'
 import { type ColumnState, type RowNode, SELECTION_COLUMN_ID } from '../../core/types/index.js'
 import type { FormatRule } from '../conditional-formatting/index.js'
@@ -291,13 +292,8 @@ export async function downloadGridXlsx<TRow>(
     options: ExportXlsxOptions<TRow> = {}
 ): Promise<void> {
     const bytes = await buildGridXlsxAsync(grid, options)
-    const blob = new Blob([bytes as BlobPart], { type: XLSX_MIME })
-    const url = URL.createObjectURL(blob)
-
-    const link = document.createElement('a')
-    link.href = url
-    link.download = withExtension(options.filename ?? 'export.xlsx')
-    link.click()
-
-    setTimeout(() => URL.revokeObjectURL(url), 0)
+    downloadBlob(
+        new Blob([bytes as BlobPart], { type: XLSX_MIME }),
+        withExtension(options.filename ?? 'export.xlsx')
+    )
 }

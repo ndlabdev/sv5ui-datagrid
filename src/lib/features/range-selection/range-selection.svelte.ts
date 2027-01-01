@@ -11,7 +11,7 @@ import {
 import { getEditing } from '../../features/editing/index.js'
 import { rowsToMatrix, toTsv, withHeaderRow } from '../../features/selection/index.js'
 import { slotClass } from '../../core/theme/index.js'
-import { numericOrNull } from '../../core/utils/index.js'
+import { numericOrNull, writeClipboardText } from '../../core/utils/index.js'
 import { fillCells, type FillTarget, fillTargetOf } from './fill.js'
 import {
     buildMoveEdits,
@@ -186,8 +186,7 @@ export class RangeSelection<TRow> {
             return true
         }
 
-        await navigator.clipboard.writeText(text)
-        return true
+        return writeClipboardText(text)
     }
 
     cutRange = (): boolean | Promise<boolean> => {

@@ -7,7 +7,7 @@ import {
     type RowNode,
     type SelectionMode
 } from '../../core/types/index.js'
-import { mutator } from '../../core/utils/index.js'
+import { mutator, writeClipboardText } from '../../core/utils/index.js'
 import { downloadCsv, pickColumns, rowsToMatrix, toCsv, toTsv, withHeaderRow } from './clipboard.js'
 import {
     emptySelection,
@@ -165,8 +165,7 @@ export class Selection<TRow> {
 
     copySelection = async (options: CopyOptions = {}): Promise<void> => {
         const text = this.copyText(options)
-        if (text === null || typeof navigator === 'undefined' || !navigator.clipboard) return
-        await navigator.clipboard.writeText(text)
+        if (text === null || !(await writeClipboardText(text))) return
         this.#grid.events.emit('rowsCopied', { count: this.selectedNodes.length })
     }
 

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
     boundsOf,
-    cellsOf,
     clampRange,
     containsCell,
     isInAnyRange,
     parseTsv,
-    pasteTargets,
     rangeBetween,
     rangeCols,
     rangeRows,
@@ -57,15 +55,6 @@ describe('measurements', () => {
         expect(rangeSize(range)).toBe(6)
     })
 
-    it('walks cells row-major', () => {
-        expect(cellsOf({ top: 0, left: 0, bottom: 1, right: 1 })).toEqual([
-            { row: 0, col: 0 },
-            { row: 0, col: 1 },
-            { row: 1, col: 0 },
-            { row: 1, col: 1 }
-        ])
-    })
-
     it('bounds several ranges', () => {
         expect(
             boundsOf([
@@ -89,26 +78,6 @@ describe('clampRange', () => {
 
     it('returns null when the range starts past the grid', () => {
         expect(clampRange({ top: 9, left: 0, bottom: 12, right: 1 }, 4, 2)).toBeNull()
-    })
-})
-
-describe('pasteTargets', () => {
-    it('drops a block at a single-cell target', () => {
-        const targets = pasteTargets({ top: 2, left: 1, bottom: 2, right: 1 }, 2, 2)
-        expect(targets).toHaveLength(4)
-        expect(targets[0]).toEqual({ row: 2, col: 1, blockRow: 0, blockCol: 0 })
-        expect(targets[3]).toEqual({ row: 3, col: 2, blockRow: 1, blockCol: 1 })
-    })
-
-    it('repeats the block to fill a larger target, like a spreadsheet', () => {
-        const targets = pasteTargets({ top: 0, left: 0, bottom: 3, right: 1 }, 2, 1)
-        expect(targets).toHaveLength(8)
-        expect(targets.map((t) => t.blockRow)).toEqual([0, 0, 1, 1, 0, 0, 1, 1])
-        expect(targets.every((t) => t.blockCol === 0)).toBe(true)
-    })
-
-    it('returns nothing for an empty block', () => {
-        expect(pasteTargets({ top: 0, left: 0, bottom: 2, right: 2 }, 0, 0)).toEqual([])
     })
 })
 

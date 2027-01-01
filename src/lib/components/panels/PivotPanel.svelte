@@ -1,12 +1,13 @@
 <script lang="ts" generics="TRow">
     import { untrack } from 'svelte'
-    import { Button, DropdownMenu, Icon } from 'sv5ui'
+    import { Button, DropdownMenu } from 'sv5ui'
     import { getPivot } from '../../features/pivot/pivot.svelte.js'
     import type { PivotShowAs } from '../../features/pivot/pivot.types.js'
     import type { PivotAggName } from '../../core/types/index.js'
     import type { Aggregation } from '../../features/grouping/grouping.types.js'
     import { datagridVariants } from '../datagrid.variants.js'
     import type { GridState } from '$lib/index.js'
+    import AxisChip from '../internal/AxisChip.svelte'
     import { getGridContext } from '../internal/context.js'
     import { getGridTheme } from '../internal/theme.js'
 
@@ -174,43 +175,20 @@
         <span class={slots.groupPanelLabel({ class: theme('groupPanelLabel') })}>{label}</span>
         <span class="mr-1 text-xs text-on-surface-variant">{hint}</span>
 
-        {#each chips as chip, index (chip.id)}
-            <span class="inline-flex items-center gap-0.5">
-                {#if index > 0}
-                    <Icon
-                        name="lucide:chevron-right"
-                        class={slots.groupPanelSeparator({ class: theme('groupPanelSeparator') })}
-                    />
-                {/if}
-                <span class={slots.groupPanelChip({ class: theme('groupPanelChip') })}>
-                    <span class={slots.groupPanelChipLabel({ class: theme('groupPanelChipLabel') })}
-                        >{chip.header}</span
-                    >
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:chevron-left"
-                        aria-label={t.movePivotEarlier(chip.header)}
-                        disabled={chip.first}
-                        onclick={() => chip.move(chip.id, -1)}
-                    />
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:chevron-right"
-                        aria-label={t.movePivotLater(chip.header)}
-                        disabled={chip.last}
-                        onclick={() => chip.move(chip.id, 1)}
-                    />
-                    <Button
-                        variant="ghost"
-                        size="xs"
-                        icon="lucide:x"
-                        aria-label={t.removePivotChip(chip.header)}
-                        onclick={() => pivot?.removeField(chip.id)}
-                    />
-                </span>
-            </span>
+        {#each chips as chip (chip.id)}
+            <AxisChip
+                {grid}
+                header={chip.header}
+                first={chip.first}
+                last={chip.last}
+                labels={{
+                    earlier: t.movePivotEarlier(chip.header),
+                    later: t.movePivotLater(chip.header),
+                    remove: t.removePivotChip(chip.header)
+                }}
+                onmove={(offset) => chip.move(chip.id, offset)}
+                onremove={() => pivot?.removeField(chip.id)}
+            />
         {/each}
 
         <div class="grow"></div>

@@ -5,6 +5,7 @@ import {
     type GridFeature,
     type RowNode
 } from '../../core/types/index.js'
+import { readStored, writeStored } from '../../core/utils/index.js'
 import { slotClass } from '../../core/theme/index.js'
 import { looksLikeHeader, parseDelimited } from './delimited.js'
 import { type DuplicateOptions, duplicateProblems, existingKeys, noKeys } from './duplicates.js'
@@ -155,29 +156,18 @@ export class DataImport<TRow> {
 
     #remembered(): Record<string, string> {
         const key = this.#memoryKey()
-        if (!key || typeof localStorage === 'undefined') return {}
-        try {
-            const stored = localStorage.getItem(key)
-            const parsed = stored ? (JSON.parse(stored) as Record<string, unknown>) : {}
+        const stored = key ? readStored(key) : undefined
 
-            const out: Record<string, string> = {}
-            for (const [columnId, header] of Object.entries(parsed)) {
-                if (typeof header === 'string') out[columnId] = header
-            }
-            return out
-        } catch {
-            return {}
+        const out: Record<string, string> = {}
+        for (const [columnId, header] of Object.entries(stored ?? {})) {
+            if (typeof header === 'string') out[columnId] = header
         }
+        return out
     }
 
     #remember(): void {
         const key = this.#memoryKey()
-        if (!key || typeof localStorage === 'undefined') return
-        try {
-            localStorage.setItem(key, JSON.stringify(rememberMapping(this.mappings, this.headers)))
-        } catch {
-            this.error = null
-        }
+        if (key) writeStored(key, rememberMapping(this.mappings, this.headers))
     }
 
     #columns(): ColumnDef<TRow>[] {

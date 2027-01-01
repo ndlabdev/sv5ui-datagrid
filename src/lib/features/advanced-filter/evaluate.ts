@@ -6,6 +6,7 @@ import type {
 } from './advanced-filter.types.js'
 import { valuePredicateFor } from '../filtering/filter-predicates.js'
 import { isBlank } from '../../core/utils/index.js'
+import { ADVANCED_OPS } from './advanced-ops.js'
 import type { FilterKind } from './operators.js'
 import { toColumnFilter } from './to-column-filter.js'
 
@@ -73,30 +74,11 @@ export function countActive(node: FilterNode): number {
 
 export const MAX_DEPTH = 20
 
-const OPS = new Set<AdvancedFilterOp>([
-    'contains',
-    'notContains',
-    'equals',
-    'notEqual',
-    'startsWith',
-    'endsWith',
-    'gt',
-    'gte',
-    'lt',
-    'lte',
-    'between',
-    'before',
-    'after',
-    'in',
-    'blank',
-    'notBlank'
-])
-
 function sanitizeCondition(input: Record<string, unknown>): FilterCondition | null {
     const columnId = input.columnId
     const op = input.op
     if (typeof columnId !== 'string' || typeof op !== 'string') return null
-    if (!OPS.has(op as AdvancedFilterOp)) return null
+    if (!ADVANCED_OPS.includes(op as AdvancedFilterOp)) return null
 
     const condition: FilterCondition = { kind: 'condition', columnId, op: op as AdvancedFilterOp }
     if ('value' in input) condition.value = input.value

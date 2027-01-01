@@ -5,7 +5,7 @@ import type {
     SetFilterValue,
     TextFilterOp
 } from '../../core/types/index.js'
-import { numericOrNull } from '../../core/utils/index.js'
+import { dayOf, numericOrNull } from '../../core/utils/index.js'
 import type { AdvancedFilterOp, FilterCondition } from './advanced-filter.types.js'
 import type { FilterKind } from './operators.js'
 
@@ -41,8 +41,7 @@ function asIsoDay(value: unknown): string | undefined {
 
     if (date) {
         if (Number.isNaN(date.getTime())) return undefined
-        const pad = (part: number, width = 2) => String(part).padStart(width, '0')
-        return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+        return dayOf(date)
     }
     return value === null || value === undefined ? undefined : String(value)
 }

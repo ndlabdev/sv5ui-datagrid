@@ -167,3 +167,36 @@ export const MS_PER_DAY = 86_400_000
 export function localDay(date: Date): number {
     return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY
 }
+
+export function toEpochDay(value: unknown): number {
+    if (isBlank(value)) return Number.NaN
+    if (value instanceof Date) return localDay(value)
+    if (typeof value === 'number') return localDay(new Date(value))
+
+    const text = String(value).trim()
+    if (DATE_ONLY.test(text)) return Date.parse(text) / MS_PER_DAY
+
+    const parsed = new Date(text)
+    return Number.isNaN(parsed.getTime()) ? Number.NaN : localDay(parsed)
+}
+
+export function pad(value: number, width = 2): string {
+    return String(value).padStart(width, '0')
+}
+
+export function dayText(year: number, month: number, day: number): string {
+    return `${pad(year, 4)}-${pad(month)}-${pad(day)}`
+}
+
+export function timeText(hours: number, minutes: number, seconds?: number): string {
+    const base = `${pad(hours)}:${pad(minutes)}`
+    return seconds === undefined ? base : `${base}:${pad(seconds)}`
+}
+
+export function dayOf(date: Date): string {
+    return dayText(date.getFullYear(), date.getMonth() + 1, date.getDate())
+}
+
+export function timeOf(date: Date): string {
+    return timeText(date.getHours(), date.getMinutes(), date.getSeconds())
+}

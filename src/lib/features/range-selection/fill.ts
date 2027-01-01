@@ -1,3 +1,4 @@
+import { dayOf } from '../../core/utils/index.js'
 import type { CellRange } from './range.js'
 
 type Series = (index: number) => unknown
@@ -52,18 +53,13 @@ function asDates(source: unknown[]): Date[] | null {
 
 const DAY_MS = 86_400_000
 
-function toIsoDate(date: Date): string {
-    const pad = (value: number, width = 2) => String(value).padStart(width, '0')
-    return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 function dateSeries(source: unknown[]): Series | null {
     const dates = asDates(source)
     if (!dates) return null
 
     const last = dates.at(-1)!
     const wasIso = typeof source.at(-1) === 'string'
-    const shape = (date: Date) => (wasIso ? toIsoDate(date) : date)
+    const shape = (date: Date) => (wasIso ? dayOf(date) : date)
 
     const sameDayOfMonth = dates.every((date) => date.getDate() === dates[0]!.getDate())
     const monthStep = constantStep(dates.map((date) => date.getFullYear() * 12 + date.getMonth()))

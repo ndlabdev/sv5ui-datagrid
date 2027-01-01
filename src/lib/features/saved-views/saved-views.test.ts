@@ -7,7 +7,7 @@ import { getGrouping, grouping } from '../grouping/index.js'
 import { getSavedViews, savedViews } from './saved-views.svelte.js'
 import { SHARE_PARAM } from './share-param.js'
 import type { SavedView, SavedViewsOptions, SavedViewStorage } from './saved-views.types.js'
-import { mergeViews, parseViews } from './storage.js'
+import { mergeViews, viewsIn } from './storage.js'
 
 interface Row {
     id: number
@@ -214,18 +214,14 @@ describe('persistence', () => {
 
 describe('reading a stored list', () => {
     it('reads nothing out of nonsense rather than throwing', () => {
-        for (const raw of [null, '', 'not json', '{}', '[]', '[1,2]', '[{"id":1}]']) {
-            expect(parseViews(raw)).toBeNull()
+        for (const stored of [undefined, null, '', {}, [], [1, 2], [{ id: 1 }]]) {
+            expect(viewsIn(stored)).toBeNull()
         }
     })
 
     it('drops the entries that are not views and keeps the rest', () => {
-        const raw = JSON.stringify([
-            { id: 'a', name: 'A', snapshot: { version: 1 } },
-            { id: 'b' },
-            null
-        ])
-        expect(parseViews(raw)).toEqual([{ id: 'a', name: 'A', snapshot: { version: 1 } }])
+        const stored = [{ id: 'a', name: 'A', snapshot: { version: 1 } }, { id: 'b' }, null]
+        expect(viewsIn(stored)).toEqual([{ id: 'a', name: 'A', snapshot: { version: 1 } }])
     })
 
     it('merges an empty stored list as no list at all', () => {
