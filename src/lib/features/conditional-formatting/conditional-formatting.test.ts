@@ -281,6 +281,17 @@ describe('the rule list is state, not code', () => {
         expect(decorate(grid, 0, 'status')).toBeUndefined()
     })
 
+    it('restores its own classes and takes no layout class from a link', () => {
+        const late = { kind: 'expression', column: 'status', when: '[status] = "overdue"' } as const
+        const grid = build({ rules: [{ ...late, class: 'row-late' }] })
+        grid.api.setState?.(JSON.parse(JSON.stringify(grid.api.getState?.())))
+        expect(decorate(grid, 1, 'status')?.class).toBe('row-late')
+
+        const conditional = getConditionalFormatting(grid)!
+        conditional.hydrate([{ ...late, class: 'fixed inset-0 z-50 row-late text-error' }])
+        expect(decorate(grid, 1, 'status')?.class).toBe('row-late text-error')
+    })
+
     it('ignores a hydrated payload that is not a rule list', () => {
         const grid = build({ rules: [{ kind: 'colorScale', column: 'amount' }] })
         getConditionalFormatting(grid)!.hydrate({ evil: true })

@@ -1,6 +1,6 @@
 import { FormulaSyntaxError, type Node, parse } from '../formula/index.js'
-import type { FormatTarget, FormatRule } from './conditional-formatting.types.js'
-import { inertColor, inertStyle } from './css-values.js'
+import type { FormatPaint, FormatRule, FormatTarget } from './conditional-formatting.types.js'
+import { classNames, inertClass, inertColor, inertStyle } from './css-values.js'
 
 export const MAX_RULES = 64
 
@@ -104,11 +104,12 @@ const finite = (value: unknown): number | undefined =>
 const flag = (value: unknown): boolean | undefined =>
     typeof value === 'boolean' ? value : undefined
 
-function paintFields(source: Record<string, unknown>): {
-    class?: string
-    style?: Record<string, string>
-} {
-    return { class: text(source.class), style: styleOf(source.style) }
+function paintFields(source: Record<string, unknown>, declared: readonly string[]): FormatPaint {
+    return { class: inertClass(text(source.class), declared), style: styleOf(source.style) }
+}
+
+export function classesOf(rules: readonly FormatRule[]): string[] {
+    return rules.flatMap((rule) => ('class' in rule ? classNames(rule.class) : []))
 }
 
 function targetOf(value: unknown): FormatTarget | undefined {
@@ -121,7 +122,7 @@ function targetOf(value: unknown): FormatTarget | undefined {
     return { measure }
 }
 
-function ruleOf(source: Record<string, unknown>): FormatRule | null {
+function ruleOf(source: Record<string, unknown>, declared: readonly string[]): FormatRule | null {
     const kind = source.kind
     if (typeof kind !== 'string' || !KINDS.has(kind)) return null
     const column = targetOf(source.column)
@@ -153,7 +154,7 @@ function ruleOf(source: Record<string, unknown>): FormatRule | null {
             }
         case 'expression': {
             const when = text(source.when)
-            return when ? { ...base, kind, when, ...paintFields(source) } : null
+            return when ? { ...base, kind, when, ...paintFields(source, declared) } : null
         }
         case 'duplicates':
             return {
@@ -161,7 +162,7 @@ function ruleOf(source: Record<string, unknown>): FormatRule | null {
                 column: column!,
                 kind,
                 unique: flag(source.unique),
-                ...paintFields(source)
+                ...paintFields(source, declared)
             }
         default:
             return {
@@ -170,17 +171,20 @@ function ruleOf(source: Record<string, unknown>): FormatRule | null {
                 kind: 'topN',
                 n: finite(source.n),
                 bottom: flag(source.bottom),
-                ...paintFields(source)
+                ...paintFields(source, declared)
             }
     }
 }
 
-export function sanitizeRules(slice: unknown): FormatRule[] | null {
+export function sanitizeRules(
+    slice: unknown,
+    declared: readonly string[] = []
+): FormatRule[] | null {
     if (!Array.isArray(slice)) return null
     const out: FormatRule[] = []
     for (const entry of slice) {
         if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
-        const rule = ruleOf(entry as Record<string, unknown>)
+        const rule = ruleOf(entry as Record<string, unknown>, declared)
         if (rule) out.push(rule)
         if (out.length === MAX_RULES) break
     }

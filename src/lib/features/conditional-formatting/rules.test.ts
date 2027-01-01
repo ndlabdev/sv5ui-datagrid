@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { FormatRule } from './conditional-formatting.types.js'
+import type { FormatPaint, FormatRule } from './conditional-formatting.types.js'
 import { compileRules, MAX_RULES, normalizeRules, ruleId, sanitizeRules } from './rules.js'
 
 describe('normalizeRules', () => {
@@ -139,6 +139,33 @@ describe('the paint of a restored rule', () => {
             '--badge': 'oklch(0.7 0.1 200)'
         }
         expect(styleOf(style)).toEqual(style)
+    })
+
+    const classOf = (value: string, declared?: readonly string[]) =>
+        (sanitizeRules([{ kind: 'topN', column: 'a', class: value }], declared)![0] as FormatPaint)
+            .class
+
+    it.each([
+        'fixed inset-0 z-50',
+        'absolute -top-96 h-screen w-screen',
+        'md:fixed !sticky scale-150 translate-x-full -m-96 p-96',
+        'some-class-of-the-page [position:fixed]'
+    ])('drops the classes of "%s"', (value) => {
+        expect(classOf(value)).toBeUndefined()
+        expect(classOf(`${value} bg-error/15`)).toBe('bg-error/15')
+    })
+
+    it.each([
+        'font-semibold text-success',
+        'bg-error/15 dark:bg-error/30 hover:underline',
+        'opacity-50 line-through border border-l-4 border-primary',
+        '!text-[#b00020] bg-[color:var(--late)] italic shadow-sm ring-1'
+    ])('keeps the classes of "%s"', (value) => {
+        expect(classOf(value)).toBe(value)
+    })
+
+    it('keeps a class the app has declared', () => {
+        expect(classOf('fixed row-late', ['row-late'])).toBe('row-late')
     })
 
     it('takes a colour and nothing after it', () => {
