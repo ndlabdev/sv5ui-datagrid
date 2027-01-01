@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createDataGrid } from '../../core/grid/index.js'
-import type { ColumnDef, ColumnFilter } from '../../core/types/index.js'
+import type {
+    ColumnDef,
+    ColumnFilter,
+    DateFilterOp,
+    NumberFilterOp,
+    TextFilterOp
+} from '../../core/types/index.js'
 import { filtering, getFiltering, sanitizeFilterModel } from './index.js'
 
 interface Row {
@@ -101,6 +107,53 @@ describe('sanitizeFilterModel', () => {
             name: { kind: 'text', op: 'blank', value: '' },
             total: { kind: 'number', op: 'notBlank' }
         })
+    })
+
+    it('keeps every operator the types allow', () => {
+        const text: Record<TextFilterOp, true> = {
+            contains: true,
+            notContains: true,
+            equals: true,
+            notEqual: true,
+            startsWith: true,
+            endsWith: true,
+            blank: true,
+            notBlank: true
+        }
+        const number: Record<NumberFilterOp, true> = {
+            eq: true,
+            neq: true,
+            gt: true,
+            gte: true,
+            lt: true,
+            lte: true,
+            between: true,
+            blank: true,
+            notBlank: true
+        }
+        const date: Record<DateFilterOp, true> = {
+            equals: true,
+            notEqual: true,
+            before: true,
+            after: true,
+            between: true,
+            blank: true,
+            notBlank: true
+        }
+        const columns = Object.fromEntries([
+            ...Object.keys(text).map((op) => [`text ${op}`, { kind: 'text', op, value: 'a' }]),
+            ...Object.keys(number).map((op) => [
+                `number ${op}`,
+                { kind: 'number', op, value: 1, to: 2 }
+            ]),
+            ...Object.keys(date).map((op) => [
+                `date ${op}`,
+                { kind: 'date', op, value: '2026-01-02', to: '2026-01-03' }
+            ])
+        ])
+
+        const model = sanitizeFilterModel({ quick: '', columns })
+        expect(Object.keys(model!.columns)).toEqual(Object.keys(columns))
     })
 
     it('rejects a slice that is not an object', () => {
