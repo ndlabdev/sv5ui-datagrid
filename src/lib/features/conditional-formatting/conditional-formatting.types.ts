@@ -8,14 +8,21 @@
 export interface FormatPaint {
     /**
      * Classes merged onto the cell. Any class the app's Tailwind build knows
-     * about, applied as written - including from a hydrated share link, which
-     * is the one path where the rule was not authored by the app.
+     * about, applied as written.
+     *
+     * A rule that comes back from a snapshot, a share link included, keeps
+     * the classes that style the text, the colours and the borders of a cell,
+     * and any class the app has used in a rule of its own.
      */
     class?: string
 
     /**
      * Declarations written onto the cell, keyed by CSS property. A value is
      * cut at the first `;`, so one entry stays one declaration.
+     *
+     * A rule that comes back from a snapshot, a share link included, keeps
+     * only the declarations that style the text, the colours and the borders
+     * of a cell. Declare the rule in code for anything else.
      */
     style?: Record<string, string>
 }

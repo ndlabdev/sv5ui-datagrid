@@ -16,6 +16,7 @@ import type { ConditionalFormattingOptions, FormatRule } from './conditional-for
 import { isPainted, mergePaint, type Paint, type PaintContext, paintOf } from './paint.js'
 import {
     appliesTo,
+    classesOf,
     compileRules,
     copyRules,
     NO_COMPILED,
@@ -58,6 +59,7 @@ export class ConditionalFormatting<TRow> {
     #grid: GridState<TRow>
     #gate: CellRead<TRow>
     #report: ReportParseError
+    #declared: readonly string[] = []
 
     #rules = $state.raw<FormatRule[]>([])
     #compiled = $state.raw<CompiledRules>(NO_COMPILED)
@@ -68,7 +70,7 @@ export class ConditionalFormatting<TRow> {
         this.#grid = grid
         this.#gate = gateReader(grid, 'render')
         this.#report = (id, message, at) => options.onParseError?.(id, message, at)
-        this.#apply(normalizeRules(options.rules ?? []))
+        this.#declare(options.rules ?? [])
     }
 
     #warned = false
@@ -127,6 +129,12 @@ export class ConditionalFormatting<TRow> {
         this.#compiled = compileRules(rules, this.#report)
     }
 
+    #declare(rules: readonly FormatRule[]): void {
+        const added = classesOf(rules).filter((name) => !this.#declared.includes(name))
+        this.#declared = [...this.#declared, ...added]
+        this.#apply(normalizeRules(rules))
+    }
+
     errorOf = (id: string): RuleParseError | null => this.#compiled.get(id)?.error ?? null
 
     get rules(): readonly FormatRule[] {
@@ -134,11 +142,11 @@ export class ConditionalFormatting<TRow> {
     }
 
     setRules = (rules: readonly FormatRule[]): void => {
-        this.#apply(normalizeRules(rules))
+        this.#declare(rules)
     }
 
     addRule = (rule: FormatRule): void => {
-        this.#apply(normalizeRules([...this.#rules, rule]))
+        this.#declare([...this.#rules, rule])
     }
 
     removeRule = (id: string): void => {
@@ -197,7 +205,7 @@ export class ConditionalFormatting<TRow> {
     serialize = (): FormatRule[] => copyRules(this.#rules)
 
     hydrate = (slice: unknown): void => {
-        const next = sanitizeRules(slice)
+        const next = sanitizeRules(slice, this.#declared)
         if (next) this.#apply(next)
     }
 }

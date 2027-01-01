@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { FormatRule } from './conditional-formatting.types.js'
+import type { FormatPaint, FormatRule } from './conditional-formatting.types.js'
 import { compileRules, MAX_RULES, normalizeRules, ruleId, sanitizeRules } from './rules.js'
 
 describe('normalizeRules', () => {
@@ -112,6 +112,74 @@ describe('sanitizeRules', () => {
     it('caps a hydrated list the way the option list is capped', () => {
         const many = Array.from({ length: MAX_RULES + 5 }, () => ({ kind: 'dataBar', column: 'a' }))
         expect(sanitizeRules(many)).toHaveLength(MAX_RULES)
+    })
+})
+
+describe('the paint of a restored rule', () => {
+    const styleOf = (style: Record<string, string>) =>
+        (sanitizeRules([{ kind: 'topN', column: 'a', style }])![0] as { style?: object }).style
+
+    it.each(['url(a)', 'URL(a)', 'u\\72l(a)', 'image-set("a" 1x)'])('drops %s', (value) => {
+        expect(styleOf({ 'background-image': value })).toBeUndefined()
+    })
+
+    it('drops what lays a cell out', () => {
+        const kept = styleOf({ position: 'fixed', '--dg-row-h': '900px', color: 'red' })
+        expect(kept).toEqual({ color: 'red' })
+    })
+
+    it('keeps what colours a cell', () => {
+        const style = {
+            'background-color': 'color-mix(in oklab, var(--color-error) 20%, transparent)',
+            'background-image': 'linear-gradient(to right, red 0 40%, transparent 40%)',
+            'font-weight': '700',
+            'font-family': '"Inter", sans-serif',
+            'text-decoration': 'line-through',
+            'border-color': 'rgb(1 2 3 / 40%)',
+            '--badge': 'oklch(0.7 0.1 200)'
+        }
+        expect(styleOf(style)).toEqual(style)
+    })
+
+    const classOf = (value: string, declared?: readonly string[]) =>
+        (sanitizeRules([{ kind: 'topN', column: 'a', class: value }], declared)![0] as FormatPaint)
+            .class
+
+    it.each([
+        'fixed inset-0 z-50',
+        'absolute -top-96 h-screen w-screen',
+        'md:fixed !sticky scale-150 translate-x-full -m-96 p-96',
+        'some-class-of-the-page [position:fixed]'
+    ])('drops the classes of "%s"', (value) => {
+        expect(classOf(value)).toBeUndefined()
+        expect(classOf(`${value} bg-error/15`)).toBe('bg-error/15')
+    })
+
+    it.each([
+        'font-semibold text-success',
+        'bg-error/15 dark:bg-error/30 hover:underline',
+        'opacity-50 line-through border border-l-4 border-primary',
+        '!text-[#b00020] bg-[color:var(--late)] italic shadow-sm ring-1'
+    ])('keeps the classes of "%s"', (value) => {
+        expect(classOf(value)).toBe(value)
+    })
+
+    it('keeps a class the app has declared', () => {
+        expect(classOf('fixed row-late', ['row-late'])).toBe('row-late')
+    })
+
+    it('takes a colour and nothing after it', () => {
+        const [bar, scale] = sanitizeRules([
+            {
+                kind: 'dataBar',
+                column: 'a',
+                color: 'red), url(a',
+                negativeColor: 'var(--color-error)'
+            },
+            { kind: 'colorScale', column: 'a', from: 'red', via: 'url(b)', to: 'hsl(1 2% 3%)' }
+        ])!
+        expect(bar).toMatchObject({ color: undefined, negativeColor: 'var(--color-error)' })
+        expect(scale).toMatchObject({ from: 'red', via: undefined, to: 'hsl(1 2% 3%)' })
     })
 })
 
