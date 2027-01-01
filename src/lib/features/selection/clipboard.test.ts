@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { createColumnState } from '../../core/columns/index.js'
 import { buildRowNodes } from '../../core/grid/index.js'
 import { SELECTION_COLUMN_ID, type ColumnDef, type ColumnState } from '../../core/types/index.js'
-import { pickColumns, rowsToMatrix, toCsv, toTsv, withHeaderRow } from './clipboard.js'
+import {
+    neutralizeFormula,
+    pickColumns,
+    rowsToMatrix,
+    toCsv,
+    toTsv,
+    withHeaderRow
+} from './clipboard.js'
 
 interface Row {
     name: string
@@ -60,6 +67,11 @@ describe('toCsv', () => {
 
     it('neutralizes cells a spreadsheet would run as a formula', () => {
         expect(toCsv([['=1+1', '+A1', '-2', '@SUM(A1)']])).toBe("'=1+1,'+A1,'-2,'@SUM(A1)")
+    })
+
+    it('neutralizes the full-width signs and a leading line break too', () => {
+        const cells = ['\uff1d1', '\uff0b1', '\uff0d1', '\uff201', '\n=1']
+        for (const cell of cells) expect(neutralizeFormula(cell)).toBe(`'${cell}`)
     })
 
     it('quotes a neutralized cell that also needs escaping', () => {
