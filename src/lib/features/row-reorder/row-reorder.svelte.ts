@@ -89,24 +89,23 @@ export class RowReorder<TRow> {
     })
 }
 
-function activeNode<TRow>(grid: GridState<TRow>): RowNode<TRow> | undefined {
-    return grid.preWindowNodes[grid.focus.active.row]
+function onBodyRow<TRow>(grid: GridState<TRow>): boolean {
+    return grid.focus.bodyNode !== undefined && getRowReorder(grid) !== undefined
 }
 
 function createKeybindings<TRow>(): Keybinding<TRow>[] {
     const nudge = (grid: GridState<TRow>, delta: number) => {
-        const node = activeNode(grid)
-        if (node) getRowReorder(grid)?.nudge(node.id, delta)
+        getRowReorder(grid)!.nudge(grid.focus.bodyNode!.id, delta)
     }
     return [
         {
             key: 'Alt+ArrowUp',
-            when: (grid) => getRowReorder(grid) !== undefined && grid.focus.active.row >= 0,
+            when: onBodyRow,
             handler: (grid) => nudge(grid, -1)
         },
         {
             key: 'Alt+ArrowDown',
-            when: (grid) => getRowReorder(grid) !== undefined && grid.focus.active.row >= 0,
+            when: onBodyRow,
             handler: (grid) => nudge(grid, 1)
         }
     ]

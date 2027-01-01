@@ -192,12 +192,8 @@ export class Selection<TRow> {
     }
 }
 
-function activeRowId<TRow>(grid: GridState<TRow>): string | null {
-    return grid.preWindowNodes[grid.focus.active.row]?.id ?? null
-}
-
 function onBodyRow<TRow>(grid: GridState<TRow>): boolean {
-    return grid.focus.active.row >= 0 && getSelection(grid) !== undefined
+    return grid.focus.bodyNode !== undefined && getSelection(grid) !== undefined
 }
 
 function onSelectAllCell<TRow>(grid: GridState<TRow>): boolean {
@@ -216,18 +212,12 @@ function createKeybindings<TRow>(): Keybinding<TRow>[] {
         {
             key: ' ',
             when: onBodyRow,
-            handler: (grid) => {
-                const id = activeRowId(grid)
-                if (id) getSelection(grid)!.toggle(id)
-            }
+            handler: (grid) => getSelection(grid)!.toggle(grid.focus.bodyNode!.id)
         },
         {
             key: 'Shift+ ',
             when: onBodyRow,
-            handler: (grid) => {
-                const id = activeRowId(grid)
-                if (id) getSelection(grid)!.selectRangeTo(id)
-            }
+            handler: (grid) => getSelection(grid)!.selectRangeTo(grid.focus.bodyNode!.id)
         },
         {
             key: 'Ctrl+a',

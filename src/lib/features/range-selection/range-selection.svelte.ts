@@ -635,7 +635,7 @@ function createKeybindings<TRow>(): Keybinding<TRow>[] {
             getRangeSelection(grid)!.extendBy(rowDelta, colDelta)
 
     const onBody = (grid: GridState<TRow>) =>
-        getRangeSelection(grid) !== undefined && grid.focus.active.row >= 0
+        getRangeSelection(grid) !== undefined && grid.focus.bodyNode !== undefined
 
     return [
         { key: 'Shift+ArrowDown', when: onBody, handler: extend(1, 0) },

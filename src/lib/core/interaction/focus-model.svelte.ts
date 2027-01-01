@@ -37,6 +37,11 @@ export class FocusModel<TRow> {
         this.#active = position
     }
 
+    get bodyNode(): RowNode<TRow> | undefined {
+        const { row, section = 'body' } = this.active
+        return section === 'body' && row >= 0 ? this.#grid.preWindowNodes[row] : undefined
+    }
+
     #clampedRow(position: CellPosition): number {
         const section = position.section ?? 'body'
         if (section !== 'body') {
@@ -253,9 +258,7 @@ function describeKey(event: KeyboardEvent): string {
 }
 
 function activeNode<TRow>(grid: GridState<TRow>): RowNode<TRow> | undefined {
-    const { row, col } = grid.focus.active
-    if (row < 0 || col !== 0) return undefined
-    return grid.preWindowNodes[row]
+    return grid.focus.active.col === 0 ? grid.focus.bodyNode : undefined
 }
 
 function focusParentRow<TRow>(grid: GridState<TRow>, level: number): void {
