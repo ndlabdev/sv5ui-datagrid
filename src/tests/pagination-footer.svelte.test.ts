@@ -1,3 +1,4 @@
+import { tick } from 'svelte'
 import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
@@ -45,6 +46,23 @@ describe('page-size select', () => {
         render(DataGrid as never, { grid: grid(12) } as never)
         await expect.element(page.getByRole('grid')).toBeVisible()
         expect(sizeTrigger().textContent).toContain('12')
+    })
+})
+
+describe('a page the app asks for', () => {
+    it('stays, though the focused cell is on another page', async () => {
+        const state = grid(12)
+        const screen = await render(DataGrid as never, { grid: state } as never)
+        const cell = () => screen.container.querySelector<HTMLElement>('[data-dg-cell="2:0"]')
+        await expect.poll(cell).not.toBeNull()
+
+        cell()!.focus()
+        state.focus.focusCell({ row: 2, col: 0 })
+        await tick()
+        getPagination(state)!.setPage(3)
+
+        await expect.element(page.getByText('Row 25', { exact: true })).toBeVisible()
+        expect(getPagination(state)!.page).toBe(3)
     })
 })
 

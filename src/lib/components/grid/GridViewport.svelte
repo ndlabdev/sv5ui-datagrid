@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { tick } from 'svelte'
+    import { tick, untrack } from 'svelte'
     import { useElementSize } from 'sv5ui'
     import { HEADER_ROW, type CellPosition } from '../../core/interaction/index.js'
     import { getColumnOps } from '../../features/column-ops/index.js'
@@ -88,15 +88,17 @@
         if (!element || !element.contains(document.activeElement)) return
 
         pendingFocus = active
+        void virtualization?.virtualizer.viewportHeight
+        untrack(() => bringIntoWindow(active))
+    })
+
+    function bringIntoWindow(active: CellPosition): void {
         virtualization?.ensureColVisible(active.col)
         if (active.row < 0 || sectionOf(active) !== 'body') return
 
-        if (virtualization) {
-            virtualization.ensureVisible(active.row)
-            return
-        }
-        followPage(active.row)
-    })
+        if (virtualization) virtualization.ensureVisible(active.row)
+        else followPage(active.row)
+    }
 
     $effect(() => {
         if (virtualization) return
