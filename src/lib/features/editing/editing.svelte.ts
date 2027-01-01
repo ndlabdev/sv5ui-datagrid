@@ -139,7 +139,7 @@ export class Editing<TRow> {
                 changes: Object.fromEntries(Object.keys(changes).map((key) => [key, row[key]]))
             }
         })
-        this.#grid.data = data
+        this.#grid.writeRows(data)
         return before
     }
 
