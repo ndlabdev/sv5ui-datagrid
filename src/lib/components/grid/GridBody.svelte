@@ -110,8 +110,12 @@
     const rowDraggingClass = $derived(slots.rowDragging({ class: theme('rowDragging') }))
     const rowEditingClass = $derived(slots.rowEditing({ class: theme('rowEditing') }))
 
-    function classOfRow(node: RowNode<TRow>): string {
-        let base = selectionState?.isSelected(node.id) ? rowSelectedClass : rowClass
+    function isSelected(node: RowNode<TRow>): boolean {
+        return selectionState?.isSelected(node.id) ?? false
+    }
+
+    function classOfRow(node: RowNode<TRow>, selected: boolean): string {
+        let base = selected ? rowSelectedClass : rowClass
         if (reorder?.drag?.sourceId === node.id) base += ` ${rowDraggingClass}`
         if (editing?.rowEditId === node.id) base += ` ${rowEditingClass}`
         const custom = grid.rowClass?.(node)
@@ -152,6 +156,7 @@
     )
 
     function edgeClasses(colIndex: number): string {
+        if (rowSpans.size === 0) return ''
         const columns = grid.columns.visible
         if (!rowSpans.has(columns[colIndex]?.id)) return ''
         return opensRowSpanGroup(columns, colIndex, rowSpans)
@@ -181,12 +186,12 @@
         colIndex: number
         rowIndex: number
         editing?: boolean
+        selected: boolean
         decoration?: CellDecoration
         rowSpanning?: boolean
     }
 
-    function pinnedClasses(node: RowNode<TRow>, column: ColumnState<TRow>): string {
-        const selected = selectionState?.isSelected(node.id)
+    function pinnedClasses(column: ColumnState<TRow>, selected: boolean): string {
         const raised = railGroupIdOf(column.id) ? '' : ` ${pinnedCellRaisedClass}`
         return `${pinnedCellClass}${raised}${selected ? ` ${pinnedCellSelectedClass}` : ''}`
     }
@@ -200,7 +205,7 @@
     function classOfCell(input: CellClassInput): string {
         const { node, column, colIndex, rowIndex, decoration } = input
         let result = `${cellClass[column.align]} ${editStateClasses(input)}`
-        if (column.pinned) result += ` ${pinnedClasses(node, column)}`
+        if (column.pinned) result += ` ${pinnedClasses(column, input.selected)}`
         if (input.rowSpanning) result += ` ${cellRowSpanClass}`
         else {
             const edges = edgeClasses(colIndex)
@@ -298,9 +303,11 @@
         grid.columns.visible.findIndex((column) => !isSyntheticColumn(column.id))
     )
 
-    function isActive(row: number, col: number): boolean {
+    const NO_COLUMN = -1
+
+    function activeColOf(row: number): number {
         const active = grid.focus.active
-        return !active.section && active.row === row && active.col === col
+        return !active.section && active.row === row ? active.col : NO_COLUMN
     }
 
     function isActiveInSpan(row: number, col: number, colSpan: number, rowSpan: number): boolean {
@@ -387,13 +394,14 @@
         return tooltip({ node, row: node.row, value, rowIndex, column, formatted })
     }
 
-    function dropEdgeOf(rowIndex: number): 'top' | 'bottom' | undefined {
+    const drop = $derived.by(() => {
         const drag = reorder?.drag
-        if (!drag || drag.targetIndex !== rowIndex) return undefined
+        if (!drag) return undefined
         const from = grid.preWindowNodes.findIndex((node) => node.id === drag.sourceId)
-        if (from === rowIndex) return undefined
-        return rowIndex > from ? 'bottom' : 'top'
-    }
+        const at = drag.targetIndex
+        if (from === at) return undefined
+        return { at, edge: at !== null && at > from ? 'bottom' : 'top' } as const
+    })
 
     function ariaExpanded(node: RowNode<TRow>): boolean | undefined {
         return node.meta?.expandable ? grid.expansion.isExpanded(node.id) : undefined
@@ -461,17 +469,19 @@
     {#each grid.nodes as node, viewIndex (node.id)}
         {@const rowIndex = windowStart + viewIndex}
         {@const rowHeight = rowHeightOf(node, rowIndex)}
-        {@const dropEdge = dropEdgeOf(rowIndex)}
+        {@const dropEdge = drop?.at === rowIndex ? drop.edge : undefined}
+        {@const selected = isSelected(node)}
+        {@const activeCol = activeColOf(rowIndex)}
         <div
             role="row"
             aria-rowindex={rowIndex + rowIndexOffset + 1 + headerRows + topRows}
-            aria-selected={selectionState ? selectionState.isSelected(node.id) : undefined}
+            aria-selected={selectionState ? selected : undefined}
             aria-level={node.meta?.level !== undefined ? node.meta.level + 1 : undefined}
             aria-expanded={ariaExpanded(node)}
             aria-setsize={node.meta?.setSize}
             aria-posinset={node.meta?.posInSet}
             data-dg-row-id={node.id}
-            class={classOfRow(node)}
+            class={classOfRow(node, selected)}
             use:measureRow={virtualization?.isAutoRow(node) ? node.id : null}
             style:height={rowHeight}
             style:--dg-row-h={rowHeight}
@@ -482,7 +492,7 @@
                     role="gridcell"
                     aria-colindex={1}
                     aria-colspan={spannedColumns > 1 ? spannedColumns : undefined}
-                    tabindex={isActive(rowIndex, 0) ? 0 : -1}
+                    tabindex={activeCol === 0 ? 0 : -1}
                     data-dg-cell="{rowIndex}:0"
                     class={slots.fullWidthCell({ class: theme('fullWidthCell') })}
                     style="grid-column: 1 / -1"
@@ -511,13 +521,17 @@
                             spanRow === rowIndex ? node : (grid.preWindowNodes[spanRow] ?? node)}
                         {@const editingCell = isEditingCell(spanNode, column)}
                         {@const decoration = decorationOf(spanNode, column, spanRow, colIndex)}
+                        {@const active =
+                            rowSpan > 1
+                                ? isActiveInSpan(spanRow, colIndex, colSpan, rowSpan)
+                                : activeCol >= colIndex && activeCol < colIndex + colSpan}
                         <div
                             role="gridcell"
                             aria-colindex={colIndex + 1}
                             aria-colspan={colSpan > 1 ? colSpan : undefined}
                             aria-rowspan={rowSpan > 1 ? rowSpan : undefined}
                             aria-selected={decoration?.selected}
-                            tabindex={isActiveInSpan(spanRow, colIndex, colSpan, rowSpan) ? 0 : -1}
+                            tabindex={active ? 0 : -1}
                             data-dg-cell="{spanRow}:{colIndex}"
                             data-dg-manual-tooltip={column.def.tooltip === undefined
                                 ? undefined
@@ -529,6 +543,9 @@
                                 colIndex,
                                 rowIndex: spanRow,
                                 editing: editingCell,
+                                selected:
+                                    column.pinned !== null &&
+                                    (spanRow === rowIndex ? selected : isSelected(spanNode)),
                                 decoration,
                                 rowSpanning: rowSpan > 1
                             })}
@@ -604,7 +621,8 @@
                         node,
                         column,
                         colIndex: entry.index,
-                        rowIndex: node.index
+                        rowIndex: node.index,
+                        selected: column.pinned !== null && isSelected(node)
                     })}
                     style:grid-column={columnWindow.windowed ? entry.index + 1 : undefined}
                     style:inset-inline-start={pinLeftVar(column)}
@@ -627,7 +645,8 @@
                         node,
                         column,
                         colIndex: entry.index,
-                        rowIndex: node.index
+                        rowIndex: node.index,
+                        selected: column.pinned !== null && isSelected(node)
                     })}
                     style:grid-column={columnWindow.windowed ? entry.index + 1 : undefined}
                     style:inset-inline-start={pinLeftVar(column)}

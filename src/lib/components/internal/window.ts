@@ -107,7 +107,7 @@ interface ColumnWindow<TRow> {
 }
 
 export function columnWindowOf<TRow>(grid: GridState<TRow>): ColumnWindow<TRow> {
-    const { visible, pinnedLeft, pinnedRight, offsets } = grid.columns
+    const { visible } = grid.columns
     const columnVirtualizer = getVirtualization(grid)?.columnVirtualizer
 
     if (!columnVirtualizer) {
@@ -119,6 +119,7 @@ export function columnWindowOf<TRow>(grid: GridState<TRow>): ColumnWindow<TRow> 
         }
     }
 
+    const { pinnedLeft, pinnedRight, offsets } = grid.columns
     const leftCount = pinnedLeft.length
     const rightStart = visible.length - pinnedRight.length
     const range = offsets
