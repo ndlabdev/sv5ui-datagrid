@@ -1,4 +1,6 @@
 import { SNAPSHOT_VERSION, type GridSnapshot } from '../types/index.js'
+import { bytesToBase64Url } from '../utils/base64.js'
+import { deflateRaw } from '../utils/raw-deflate.js'
 import { describe, expect, it } from 'vitest'
 import {
     canonicalJson,
@@ -109,6 +111,25 @@ describe('encodeSnapshot and decodeSnapshot', () => {
         ]) {
             await expect(decodeSnapshot(token)).resolves.toBeNull()
         }
+    })
+
+    const packed = async (x: string) => {
+        const json = JSON.stringify({ version: SNAPSHOT_VERSION, x })
+        return `1${bytesToBase64Url(await deflateRaw(new TextEncoder().encode(json)))}`
+    }
+
+    it('reads no token longer than a shared link may be', async () => {
+        const token = await packed(Array.from({ length: 900 }, (_, i) => i ** 3).join())
+
+        expect(token.length).toBeGreaterThan(SHARE_LIMIT)
+        await expect(decodeSnapshot(token)).resolves.toBeNull()
+    })
+
+    it('reads no more than a state can hold', async () => {
+        const token = await packed('a'.repeat(300_000))
+
+        expect(token.length).toBeLessThan(SHARE_LIMIT)
+        await expect(decodeSnapshot(token)).resolves.toBeNull()
     })
 
     it('refuses a snapshot from a version it does not understand', async () => {

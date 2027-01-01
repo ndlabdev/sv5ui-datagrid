@@ -1,3 +1,5 @@
+import { deflateRaw } from '../../core/utils/index.js'
+
 const CRC_TABLE = buildCrcTable()
 
 function buildCrcTable(): Uint32Array {
@@ -49,10 +51,7 @@ export async function deflateEntries(entries: ZipEntry[]): Promise<ZipEntry[]> {
 
     return Promise.all(
         entries.map(async (entry) => {
-            const stream = new Blob([entry.data as BlobPart])
-                .stream()
-                .pipeThrough(new CompressionStream('deflate-raw'))
-            const deflated = new Uint8Array(await new Response(stream).arrayBuffer())
+            const deflated = await deflateRaw(entry.data)
             return deflated.length < entry.data.length ? { ...entry, deflated } : entry
         })
     )
