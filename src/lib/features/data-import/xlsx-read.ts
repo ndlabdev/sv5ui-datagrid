@@ -259,15 +259,36 @@ export function sheetNames(workbookXml: string | undefined): string[] {
     return names
 }
 
+function tagsOf(xml: string, name: string): string[] {
+    return xml
+        .split(`<${name} `)
+        .slice(1)
+        .map((rest) => ` ${rest.slice(0, rest.indexOf('>'))}`)
+}
+
+function sheetFile(index: number, workbookXml = '', relationshipsXml = ''): string {
+    refuseDoctype(relationshipsXml, 'workbook.xml.rels')
+
+    const id = /\s\w+:id="([^"]*)"/.exec(tagsOf(workbookXml, 'sheet')[index] ?? '')?.[1]
+    const relationship = tagsOf(relationshipsXml, 'Relationship').find(
+        (tag) => id !== undefined && /\sId="([^"]*)"/.exec(tag)?.[1] === id
+    )
+    const target = /\sTarget="([^"]*)"/.exec(relationship ?? '')?.[1]
+    if (target === undefined) return `xl/worksheets/sheet${index + 1}.xml`
+
+    return target.startsWith('/') ? target.slice(1) : `xl/${target}`
+}
+
 export async function readXlsx(
     bytes: Uint8Array,
     options: { sheet?: string; maxRows?: number } = {}
 ): Promise<{ rows: SheetCell['value'][][]; sheets: string[] }> {
     const wanted = (name: string) =>
         name === 'xl/workbook.xml' ||
+        name === 'xl/_rels/workbook.xml.rels' ||
         name === 'xl/sharedStrings.xml' ||
         name === 'xl/styles.xml' ||
-        /^xl\/worksheets\/sheet\d+\.xml$/.test(name)
+        /^xl\/worksheets\/[^/]+\.xml$/.test(name)
 
     const files = await readArchive(bytes, wanted)
     const sheets = sheetNames(files.get('xl/workbook.xml'))
@@ -281,7 +302,9 @@ export async function readXlsx(
         )
     }
 
-    const xml = files.get(`xl/worksheets/sheet${index + 1}.xml`)
+    const xml = files.get(
+        sheetFile(index, files.get('xl/workbook.xml'), files.get('xl/_rels/workbook.xml.rels'))
+    )
     if (!xml) throw new Error('This workbook has no readable worksheet.')
 
     return {
