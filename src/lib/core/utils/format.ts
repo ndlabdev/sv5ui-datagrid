@@ -93,12 +93,33 @@ export function formatPercent(value: unknown, options: FormatOptions = {}): stri
     }).format(options.wholePercent ? parsed / 100 : parsed)
 }
 
+const DATE_PARTS = [
+    'weekday',
+    'era',
+    'year',
+    'month',
+    'day',
+    'dayPeriod',
+    'hour',
+    'minute',
+    'second',
+    'fractionalSecondDigits',
+    'timeZoneName'
+] as const
+
+function defaultStyles(
+    format: Intl.DateTimeFormatOptions | undefined,
+    withTime: boolean
+): Intl.DateTimeFormatOptions {
+    if (DATE_PARTS.some((part) => format?.[part] !== undefined)) return {}
+    return withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }
+}
+
 export function formatDate(value: unknown, options: FormatOptions = {}, withTime = false): string {
     const parsed = toDate(value)
     if (parsed === null) return ''
     return dateFormatter(options.locale, {
-        dateStyle: 'medium',
-        ...(withTime ? { timeStyle: 'short' } : {}),
+        ...defaultStyles(options.dateFormat, withTime),
         ...options.dateFormat
     }).format(parsed)
 }
